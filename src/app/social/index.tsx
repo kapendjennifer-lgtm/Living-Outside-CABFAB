@@ -8,18 +8,20 @@ import { Icon } from '../../components/Icons';
 import { Avatar, Chip, Label, Title } from '../../components/kit';
 import { TabBar } from '../../components/TabBar';
 import { Button, Screen } from '../../components/ui';
-import { COLLEAGUES, STATUS_LABEL } from '../../lib/people';
+import { STATUS_LABEL, useColleagues } from '../../lib/people';
 import { useStore } from '../../lib/store';
 import { colors, fonts, type } from '../../theme';
 
 const CHIP = { 'Open to join': colors.sky, Focusing: colors.pink, Planned: colors.yellow };
 
 export default function WhosOut() {
-  const { name, social, streak } = useStore();
+  const { name, social, streak, online } = useStore();
+  const { list, loading } = useColleagues();
   const st = social.status;
 
-  const act = (who: string) => {
-    if (who === 'Lena') router.push('/social/join');
+  const act = (who: string, state: string) => {
+    if (online) router.push(state === 'Focusing' ? `/social/plan?who=${encodeURIComponent(who)}` : `/social/join?who=${encodeURIComponent(who)}`);
+    else if (who === 'Lena') router.push('/social/join');
     else if (who === 'Mara') router.push('/social/plan?who=Mara');
     else router.push(social.coffeeWalk === 'going' ? '/social/going' : '/social/invite');
   };
@@ -36,13 +38,20 @@ export default function WhosOut() {
         <NetworkSwitch active="network" />
         <Chip label={`${Math.max(streak, 3)} day streak`} color={colors.yellow} />
       </View>
-      <Label>{`Outside now · ${COLLEAGUES.length}`}</Label>
+      <Label>{`Outside now · ${list.length}`}</Label>
 
-      {COLLEAGUES.map((c, idx) => {
-        const invited = c.name === 'Mara' && social.invited.includes('Mara');
-        const going = c.name === 'Justin' && social.coffeeWalk === 'going';
+      {!loading && list.length === 0 ? (
+        <FadeIn delay={80} style={s.card}>
+          <Text style={s.name}>Nobody's out yet</Text>
+          <Text style={s.line}>Be the first today. Tap in at a table and colleagues see you here.</Text>
+        </FadeIn>
+      ) : null}
+
+      {list.map((c, idx) => {
+        const invited = social.invited.includes(c.name);
+        const going = !online && c.name === 'Justin' && social.coffeeWalk === 'going';
         return (
-          <FadeIn key={c.name} delay={80 + idx * 70} style={s.card}>
+          <FadeIn key={c.id ?? c.name} delay={80 + idx * 70} style={s.card}>
             <View style={s.row}>
               <Avatar letter={c.name[0]} size={44} />
               <View style={{ flex: 1 }}>
@@ -59,7 +68,7 @@ export default function WhosOut() {
                 </View>
               </Pop>
             ) : (
-              <Button small variant={going ? 'sky' : c.name === 'Mara' ? 'outline' : 'solid'} label={going ? 'Going' : c.action} onPress={() => act(c.name)} />
+              <Button small variant={going ? 'sky' : c.state === 'Focusing' ? 'outline' : 'solid'} label={going ? 'Going' : c.action} onPress={() => act(c.name, c.state)} />
             )}
           </FadeIn>
         );

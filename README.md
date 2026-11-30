@@ -2,7 +2,7 @@
 
 App for cabfab's Outside Office: tap your phone on a touchpoint outside to check in and out of activities, earn points and stamps, and get a free coffee after 8 stamps.
 
-Built with Expo (React Native + TypeScript) and Expo Router. Backend (Supabase) comes in milestone 2.
+Built with Expo (React Native + TypeScript), Expo Router and Supabase (accounts and database).
 
 ## Run it
 
@@ -10,6 +10,9 @@ Built with Expo (React Native + TypeScript) and Expo Router. Backend (Supabase) 
 npm install
 npx expo start        # press w for the browser, or scan the QR code with Expo Go
 ```
+
+Without a `.env.local` file the app runs in **sample mode** (no sign in, saved on the phone).
+To use real accounts, follow [docs/supabase-setup.md](docs/supabase-setup.md).
 
 ## How a tap works
 

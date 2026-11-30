@@ -1,14 +1,19 @@
-// Local app state, saved on the phone with AsyncStorage.
-// Milestone 2 swaps this for Supabase behind the same hook.
+// App state behind one hook, useStore().
+// With Supabase set up (.env.local), you sign in and everything is saved in the database:
+// the phone updates the screen right away, then the server scores the points and the
+// app takes the server's numbers. Without Supabase ("sample mode") it all stays on this phone.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { setHaptics } from './feedback';
+import { friendly, loadAll, sessionFromRow, type RemoteData } from './remote';
+import { online, supabase, type SessionRow } from './supabase';
 import { SPOTS } from './spots';
 import { AUTO_END_CREDIT_MIN, scoreSession, stampsFromPoints, STAMPS_PER_VOUCHER, type ActivityId, type Earned, type Outcome } from './rules';
 
 export type Meeting = { host: boolean; people: string[]; endsAt: number };
-export type ActiveSession = { activity: ActivityId; spot: string; startedAt: number; lastTapAt: number; meeting?: Meeting };
+export type ActiveSession = { id?: string; activity: ActivityId; spot: string; startedAt: number; lastTapAt: number; meeting?: Meeting };
 export type Finished = Outcome & {
+  id?: string; // the session in the database
   activity: ActivityId;
   spot: string;
   startedAt: number;
@@ -34,7 +39,9 @@ type State = {
   vouchersUsed: number[]; // when each voucher was used
   social: Social;
   settings: Settings;
+  account: Account | null; // who is signed in (Supabase only)
 };
+export type Account = { email: string; name: string; company: string | null };
 export type Settings = { haptics: boolean; reminders: boolean; showOnMap: boolean };
 
 const initialSocial: Social = {
@@ -43,11 +50,19 @@ const initialSocial: Social = {
   joining: null,
   coffeeWalk: 'invited',
 };
-const initial: State = { onboarded: false, active: null, earned: [], log: [], lastOutcome: null, vouchersUsed: [], social: initialSocial, settings: { haptics: true, reminders: true, showOnMap: true } };
+const initial: State = { onboarded: false, active: null, earned: [], log: [], lastOutcome: null, vouchersUsed: [], social: initialSocial, settings: { haptics: true, reminders: true, showOnMap: true }, account: null };
 const KEY = 'outside-office/v3';
 
 type Api = State & {
   name: string;
+  online: boolean; // talking to Supabase (false = sample mode)
+  signedIn: boolean;
+  needsProfile: boolean; // signed in, but no name or company yet
+  sendCode: (email: string) => Promise<string | null>; // returns an error sentence, or null when it worked
+  verifyCode: (email: string, code: string) => Promise<string | null>;
+  saveProfile: (name: string, companyCode?: string) => Promise<string | null>;
+  signOut: () => Promise<void>;
+  refresh: () => Promise<void>;
   points: number; // all-time total
   stamps: number; // all-time stamps (50 points each)
   vouchersReady: number; // full cards not yet used
@@ -123,14 +138,76 @@ function finish(state: State, a: ActiveSession, endedAt: number, auto: boolean, 
   return { outcome: { ...o, activity: a.activity, spot: a.spot, startedAt: a.startedAt, endedAt, auto, newStamp }, earned, points: gained };
 }
 
+// Puts the server's copy of your data into the app state.
+function merge(s: State, d: RemoteData): State {
+  return {
+    ...s,
+    account: d.account,
+    onboarded: d.onboarded,
+    settings: d.settings,
+    active: d.active,
+    earned: d.earned,
+    log: d.log,
+    vouchersUsed: d.vouchersUsed,
+    social: d.status ? { ...s.social, status: d.status } : s.social,
+  };
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
   const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const latest = useRef(state);
+  latest.current = state;
+
+  // Server calls run one after another, so a check out never overtakes its check in.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const send = (job: () => Promise<void>) => {
+    if (!supabase || !signedIn) return; // sample mode: the phone is all there is
+    queue.current = queue.current.then(job).catch((e) => {
+      console.warn('Supabase:', friendly(e));
+      return refresh(); // something went wrong: show what the server has
+    });
+  };
+
+  const refresh = async () => {
+    try {
+      const d = await loadAll();
+      if (d) setState((s) => merge(s, d));
+    } catch (e) {
+      console.warn('Supabase:', friendly(e)); // offline: keep what's on the phone
+    }
+  };
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((raw) => raw && setState({ ...initial, ...JSON.parse(raw), settings: { ...initial.settings, ...(JSON.parse(raw).settings ?? {}) } }))
-      .finally(() => setReady(true));
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          setState({ ...initial, ...saved, settings: { ...initial.settings, ...(saved.settings ?? {}) } });
+        }
+        if (supabase) {
+          const { data } = await supabase.auth.getSession();
+          if (data.session) {
+            setSignedIn(true);
+            await refresh();
+          } else {
+            setState(initial); // nobody signed in: don't show someone else's data
+          }
+        }
+      } finally {
+        setReady(true);
+      }
+    })();
+    // Signed out on the server (or the sign in expired): back to the sign in screen.
+    const sub = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setSignedIn(false);
+        setState(initial);
+      }
+    });
+    return () => sub?.data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -141,21 +218,104 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const points = state.earned.reduce((n, e) => n + e.points, 0);
   const stamps = stampsFromPoints(points);
+  const acc = state.account;
+
+  // The server's result for a finished session replaces the phone's guess.
+  const takeServerOutcome = (row: SessionRow) =>
+    setState((s) => {
+      const o = s.lastOutcome;
+      if (!o) return s;
+      // s.earned already holds the server's list (refresh ran first), including this session.
+      const base = s.earned.reduce((n, e) => n + e.points, 0) - (row.counted ? row.points : 0);
+      const minutes = o.minutes;
+      const outcome: Finished = row.counted
+        ? { ...o, id: row.id, counted: true, points: row.points, minutes, newStamp: stampsFromPoints(base + row.points) > stampsFromPoints(base) }
+        : { ...o, id: row.id, counted: false, reason: (row.reason ?? 'too_short') as 'too_short' | 'daily_limit', minutes, newStamp: false };
+      return { ...s, lastOutcome: outcome };
+    });
 
   const api: Api = {
     ...state,
-    name: 'Alex',
+    name: online ? acc?.name || 'there' : 'Alex',
+    online,
+    signedIn,
+    needsProfile: online && signedIn && (!acc?.name || !acc.company),
     points,
     stamps,
     vouchersReady: Math.floor(stamps / STAMPS_PER_VOUCHER) - state.vouchersUsed.length,
     stampKinds: stampKinds(state.earned),
     streak: streak(state.log),
-    setSetting: (patch) => setState((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
     ready,
-    finishOnboarding: () => setState((s) => ({ ...s, onboarded: true })),
-    checkIn: (activity, spot, meeting) =>
-      setState((s) => ({ ...s, active: { activity, spot, startedAt: Date.now(), lastTapAt: Date.now(), meeting }, lastOutcome: null })),
-    tapAgain: () => setState((s) => (s.active ? { ...s, active: { ...s.active, lastTapAt: Date.now() } } : s)),
+
+    sendCode: async (email) => {
+      if (!supabase) return 'Supabase is not set up yet';
+      const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } });
+      return error ? friendly(error) : null;
+    },
+    verifyCode: async (email, code) => {
+      if (!supabase) return 'Supabase is not set up yet';
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
+      if (error) return friendly(error);
+      await AsyncStorage.removeItem(KEY);
+      setState(initial);
+      await refresh();
+      setSignedIn(true);
+      return null;
+    },
+    saveProfile: async (name, companyCode) => {
+      if (!supabase) return 'Supabase is not set up yet';
+      const uid = (await supabase.auth.getUser()).data.user?.id;
+      if (!uid) return 'Please sign in again';
+      if (companyCode?.trim()) {
+        const { error } = await supabase.rpc('join_company', { p_code: companyCode });
+        if (error) return friendly(error);
+      }
+      const { error } = await supabase.from('profiles').update({ name: name.trim() }).eq('id', uid);
+      if (error) return friendly(error);
+      await refresh();
+      return null;
+    },
+    signOut: async () => {
+      await supabase?.auth.signOut();
+      await AsyncStorage.removeItem(KEY);
+      setSignedIn(false);
+      setState(initial);
+    },
+    refresh,
+
+    setSetting: (patch) => {
+      setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+      send(async () => {
+        const uid = (await supabase!.auth.getUser()).data.user?.id;
+        const cols = { haptics: patch.haptics, reminders: patch.reminders, show_on_map: patch.showOnMap };
+        const { error } = await supabase!.from('profiles').update(JSON.parse(JSON.stringify(cols))).eq('id', uid!);
+        if (error) throw error;
+      });
+    },
+    finishOnboarding: () => {
+      setState((s) => ({ ...s, onboarded: true }));
+      send(async () => {
+        const uid = (await supabase!.auth.getUser()).data.user?.id;
+        const { error } = await supabase!.from('profiles').update({ onboarded: true }).eq('id', uid!);
+        if (error) throw error;
+      });
+    },
+    checkIn: (activity, spot, meeting) => {
+      setState((s) => ({ ...s, active: { activity, spot, startedAt: Date.now(), lastTapAt: Date.now(), meeting }, lastOutcome: null }));
+      send(async () => {
+        const { data, error } = await supabase!.rpc('check_in', { p_activity: activity, p_spot: spot, p_meeting: meeting ?? null });
+        if (error) throw error;
+        const row = sessionFromRow(data as SessionRow);
+        setState((s) => (s.active && !s.active.id ? { ...s, active: { ...s.active, id: row.id, startedAt: row.startedAt, lastTapAt: row.lastTapAt } } : s));
+      });
+    },
+    tapAgain: () => {
+      setState((s) => (s.active ? { ...s, active: { ...s.active, lastTapAt: Date.now() } } : s));
+      send(async () => {
+        const { error } = await supabase!.rpc('tap_again');
+        if (error) throw error;
+      });
+    },
     checkOut: ({ at = Date.now(), auto = false } = {}) => {
       const a = state.active;
       if (!a) return null;
@@ -167,9 +327,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         earned: r.earned,
         log: [...s.log, { activity: a.activity, startedAt: a.startedAt, endedAt: at, points: r.points }],
       }));
+      send(async () => {
+        const { data, error } = await supabase!.rpc('check_out', { p_at: new Date(at).toISOString(), p_auto: auto });
+        if (error) throw error;
+        await refresh();
+        takeServerOutcome(data as SessionRow);
+      });
       return r.outcome;
     },
-    moveEndEarlier: (at) =>
+    moveEndEarlier: (at) => {
       setState((s) => {
         const last = s.lastOutcome;
         if (!last || at >= last.endedAt) return s;
@@ -179,10 +345,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const fake: ActiveSession = { activity: last.activity, spot: last.spot, startedAt: last.startedAt, lastTapAt: last.startedAt };
         const r = finish(s, fake, at, false, history, base);
         const log = s.log.map((l) => (l.startedAt === last.startedAt ? { ...l, endedAt: at, points: r.points } : l));
-        return { ...s, earned: r.earned, lastOutcome: r.outcome, log };
-      }),
-    useVoucher: () => setState((s) => ({ ...s, vouchersUsed: [...s.vouchersUsed, Date.now()] })),
-    setSocial: (patch) => setState((s) => ({ ...s, social: { ...s.social, ...patch } })),
+        return { ...s, earned: r.earned, lastOutcome: { ...r.outcome, id: last.id }, log };
+      });
+      send(async () => {
+        const id = latest.current.lastOutcome?.id;
+        if (!id) return;
+        const { data, error } = await supabase!.rpc('move_end_earlier', { p_session: id, p_at: new Date(at).toISOString() });
+        if (error) throw error;
+        await refresh();
+        takeServerOutcome(data as SessionRow);
+      });
+    },
+    useVoucher: () => {
+      setState((s) => ({ ...s, vouchersUsed: [...s.vouchersUsed, Date.now()] }));
+      send(async () => {
+        const { error } = await supabase!.rpc('use_voucher');
+        if (error) throw error;
+        await refresh();
+      });
+    },
+    setSocial: (patch) => {
+      setState((s) => ({ ...s, social: { ...s.social, ...patch } }));
+      const st = patch.status;
+      if (st)
+        send(async () => {
+          const uid = (await supabase!.auth.getUser()).data.user?.id;
+          const { error } = await supabase!
+            .from('statuses')
+            .upsert({ user_id: uid, kind: st.kind, place: st.where, until: st.until, updated_at: new Date().toISOString() });
+          if (error) throw error;
+        });
+    },
+
+    // Testing aids below change this phone only. With Supabase on, the server keeps
+    // the real times, so these are for sample mode (the "All screens" page).
     devShiftStart: (minutes) =>
       setState((s) =>
         s.active
@@ -221,7 +417,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const meeting = activity === 'meeting' ? { host: true, people: ['You', 'Julie', 'Max'], endsAt: t + 60 * MIN } : undefined;
         return { ...s, active: { activity, spot, startedAt: t, lastTapAt: t, meeting }, lastOutcome: null };
       }),
-    reset: () => setState({ ...initial, onboarded: true }),
+    // Sample mode: wipe this phone. With Supabase: reload what the server has.
+    reset: () => (online ? void refresh() : setState({ ...initial, onboarded: true })),
   };
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

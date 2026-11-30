@@ -16,7 +16,7 @@ import { today } from '../lib/today';
 import { colors, fonts, type } from '../theme';
 
 export default function Home() {
-  const { name, points, stamps, stampKinds, active, log, vouchersReady, loadDemo, reset } = useStore();
+  const { name, points, stamps, stampKinds, active, log, vouchersReady, loadDemo, reset, online } = useStore();
   const day = today(log, points);
 
   return (
@@ -68,8 +68,8 @@ export default function Home() {
 
       <View style={s.devRow}>
         <Text style={s.dev} onPress={() => router.push('/demo')}>All screens</Text>
-        <Text style={s.dev} onPress={() => loadDemo()}>Load demo data</Text>
-        <Text style={s.dev} onPress={reset}>Reset</Text>
+        {!online ? <Text style={s.dev} onPress={() => loadDemo()}>Load demo data</Text> : null}
+        {!online ? <Text style={s.dev} onPress={reset}>Reset</Text> : null}
       </View>
     </Screen>
   );

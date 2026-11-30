@@ -1,5 +1,5 @@
 // Account: who you are, your totals, and settings (haptics, reminders, visibility).
-// Sign-in with a work email or CabFab code arrives with Supabase.
+// With Supabase on: your email, company and a sign out button.
 import { router } from 'expo-router';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { FadeIn, Pop } from '../components/anim';
@@ -46,7 +46,7 @@ function Toggle({ icon, title, sub, value, onChange }: { icon: IconName; title: 
 const v = (on: boolean) => (on ? colors.yellow : colors.white);
 
 export default function Account() {
-  const { name, stamps, log, streak, vouchersUsed, settings, setSetting, reset, loadDemo } = useStore();
+  const { name, stamps, log, streak, vouchersUsed, settings, setSetting, reset, loadDemo, online, account, signOut } = useStore();
   const minutes = log.reduce((n, l) => n + (l.endedAt - l.startedAt) / 60000, 0);
   const coffees = Math.floor(stamps / STAMPS_PER_VOUCHER);
   const set = (k: keyof Settings) => (on: boolean) => setSetting({ [k]: on });
@@ -62,8 +62,8 @@ export default function Account() {
         </Pop>
         <View style={{ flex: 1 }}>
           <Text style={s.name}>{name}</Text>
-          <Text style={s.small}>Fabrik Studio · Caballero Fabriek</Text>
-          <Text style={s.small}>Signed in on this phone</Text>
+          <Text style={s.small}>{`${online ? account?.company ?? 'No company yet' : 'Fabrik Studio'} · Caballero Fabriek`}</Text>
+          <Text style={s.small}>{online ? account?.email ?? '' : 'Sample mode, saved on this phone'}</Text>
         </View>
       </FadeIn>
 
@@ -88,9 +88,18 @@ export default function Account() {
       <InfoRow icon="cup" disc={colors.sky} title="How points work" sub="Points, stamps and fair play" onPress={() => router.push('/points')} right={<Icon name="chevron" size={18} />} />
       <InfoRow icon="sun" disc={colors.straw} title="See the intro again" sub="The 11 onboarding screens" onPress={() => router.push('/onboarding')} right={<Icon name="chevron" size={18} />} />
 
-      <Text style={s.note}>Sign in with your work email or CabFab code comes with the next update. Until then your stamps are saved on this phone.</Text>
-      <Button variant="outline" label="Load demo data" onPress={() => loadDemo()} />
-      <Button variant="outline" label="Reset everything" onPress={() => { haptic.warning(); reset(); }} />
+      {online ? (
+        <>
+          <Text style={s.note}>Your stamps are saved to your account, so they follow you to a new phone.</Text>
+          <Button variant="outline" label="Sign out" onPress={() => { haptic.warning(); signOut(); }} />
+        </>
+      ) : (
+        <>
+          <Text style={s.note}>Sample mode: no account yet, so your stamps are saved on this phone only.</Text>
+          <Button variant="outline" label="Load demo data" onPress={() => loadDemo()} />
+          <Button variant="outline" label="Reset everything" onPress={() => { haptic.warning(); reset(); }} />
+        </>
+      )}
       <Text style={s.dev} onPress={() => router.push('/demo')}>All screens</Text>
     </Screen>
   );

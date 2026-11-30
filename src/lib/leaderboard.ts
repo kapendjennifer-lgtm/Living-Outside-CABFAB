@@ -1,6 +1,9 @@
 // Weekly company leaderboard at Caballero Fabriek: stamps per person, so small and big
 // companies compete fairly. A company shows once 3 colleagues use the app. Resets Monday.
-// Demo numbers until the leaderboard comes from Supabase.
+// Demo numbers in sample mode; real numbers from Supabase otherwise (useLeaderboard).
+import { useEffect, useState } from 'react';
+import { online, supabase } from './supabase';
+
 export type Company = { name: string; colleagues: number; perPerson: number; mine?: boolean };
 
 export const COMPANIES: Company[] = [
@@ -15,3 +18,39 @@ export const COMPANIES: Company[] = [
 export const MIN_COLLEAGUES = 3;
 export const BUILDING = 'Caballero Fabriek';
 export const totalStamps = () => COMPANIES.reduce((n, c) => n + Math.round(c.perPerson * c.colleagues), 0);
+
+// The real weekly leaderboard from Supabase; the demo list above in sample mode.
+
+export type Board = {
+  companies: Company[]; // listed companies, best first
+  mine: (Company & { listed: boolean; rank: number }) | null;
+  total: number; // stamps this week across the building
+  loading: boolean;
+};
+
+type Row = { name: string; colleagues: number; per_person: number | null; listed: boolean; mine: boolean };
+
+export function useLeaderboard(): Board {
+  const [rows, setRows] = useState<Row[] | null>(null);
+  useEffect(() => {
+    if (!online) return;
+    supabase!.rpc('weekly_leaderboard').then(({ data, error }) => {
+      if (error) console.warn('Supabase:', error.message);
+      setRows((data as Row[]) ?? []);
+    });
+  }, []);
+
+  if (!online) {
+    const mine = COMPANIES.find((c) => c.mine)!;
+    return { companies: COMPANIES, mine: { ...mine, listed: true, rank: COMPANIES.indexOf(mine) + 1 }, total: totalStamps(), loading: false };
+  }
+  const all = (rows ?? []).map((r) => ({ name: r.name, colleagues: r.colleagues, perPerson: Number(r.per_person ?? 0), mine: r.mine, listed: r.listed }));
+  const companies = all.filter((c) => c.listed);
+  const m = all.find((c) => c.mine);
+  return {
+    companies,
+    mine: m ? { ...m, rank: companies.indexOf(m) + 1 } : null,
+    total: Math.round(companies.reduce((n, c) => n + c.perPerson * c.colleagues, 0)),
+    loading: rows === null,
+  };
+}
