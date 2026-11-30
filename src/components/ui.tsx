@@ -1,24 +1,33 @@
 // Small shared building blocks: screen, kicker + title, buttons, card.
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, fonts, radius, space, type } from '../theme';
+import { Pressy } from './anim';
 
 type ScreenProps = { children: ReactNode; dark?: boolean; style?: ViewStyle; scroll?: boolean; footer?: ReactNode; bg?: string };
 
-// A phone-width page. `scroll` lets long screens scroll; `footer` stays pinned (tab bar, main button).
-export function Screen({ children, dark, style, scroll, footer, bg }: ScreenProps) {
+// A phone-width page. Every screen scrolls when its content is taller than the phone.
+// The scroll area spans the full window (so a mouse wheel or swipe anywhere works),
+// while the content stays in a centred phone-width column. `footer` stays pinned.
+export function Screen({ children, dark, style, footer, bg }: ScreenProps) {
   const backgroundColor = bg ?? (dark ? colors.plum : colors.cream);
   return (
-    <SafeAreaView style={[s.screen, { backgroundColor }]}>
-      {scroll ? (
-        <ScrollView style={s.scroll} contentContainerStyle={[s.inner, s.scrollInner, style]}>
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={[s.inner, style]}>{children}</View>
-      )}
-      {footer ? <View style={s.footer}>{footer}</View> : null}
+    <SafeAreaView style={[s.screen, { backgroundColor }]} edges={['top', 'left', 'right', ...(footer ? [] : (['bottom'] as const))]}>
+      <ScrollView
+        style={s.scroll}
+        contentContainerStyle={[s.inner, style]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        alwaysBounceVertical={false}
+      >
+        {children}
+      </ScrollView>
+      {footer ? (
+        <SafeAreaView edges={['bottom']} style={s.footerWrap}>
+          <View style={s.footer}>{footer}</View>
+        </SafeAreaView>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -44,20 +53,21 @@ export function Button({ label, onPress, variant = 'solid', small, style }: BtnP
   const bg = BG[variant];
   const fg = variant === 'solid' || variant === 'outlineCream' ? colors.cream : colors.plum;
   return (
-    <Pressable
+    <Pressy
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         s.btn,
         small && s.btnSmall,
-        { backgroundColor: bg, opacity: pressed ? 0.8 : 1 },
+        { backgroundColor: bg },
         variant === 'outline' && s.btnOutline,
         variant === 'outlineCream' && [s.btnOutline, { borderColor: colors.cream }],
         style,
       ]}
     >
       <Text style={[s.btnText, { color: fg }]}>{label}</Text>
-    </Pressable>
+    </Pressy>
   );
 }
 
@@ -73,11 +83,11 @@ export const text = StyleSheet.create({
 });
 
 const s = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center' },
-  scroll: { width: '100%', maxWidth: 440 },
-  scrollInner: { flexGrow: 1 },
+  screen: { flex: 1 },
+  scroll: { flex: 1, width: '100%' },
+  footerWrap: { width: '100%', alignItems: 'center' },
   footer: { width: '100%', maxWidth: 440, paddingHorizontal: space(6), paddingBottom: space(4), paddingTop: space(2), gap: 10 },
-  inner: { flex: 1, width: '100%', maxWidth: 440, paddingHorizontal: space(6), paddingTop: space(6), paddingBottom: space(4) },
+  inner: { flexGrow: 1, width: '100%', maxWidth: 440, alignSelf: 'center', paddingHorizontal: space(6), paddingTop: space(6), paddingBottom: space(4) },
   kicker: { fontFamily: fonts.hand, fontSize: 22, marginBottom: 2 },
   title: type.title,
   btn: { height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(6) },

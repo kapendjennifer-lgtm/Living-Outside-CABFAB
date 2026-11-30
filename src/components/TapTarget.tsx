@@ -4,6 +4,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors, fonts } from '../theme';
+import { Pulse } from './anim';
 
 export function TapTarget({ mode = 'in', scale = 1 }: { mode?: 'in' | 'out'; scale?: number }) {
   const soft = mode === 'in' ? colors.sky : colors.pink;
@@ -12,13 +13,21 @@ export function TapTarget({ mode = 'in', scale = 1 }: { mode?: 'in' | 'out'; sca
   const size = 330 * scale;
   return (
     <View style={[s.wrap, { width: size, height: size }]}>
+      <Pulse from={0.97} to={1.03} duration={1300} style={{ position: 'absolute' }}>
+        <Svg width={size} height={size} viewBox="0 0 330 330">
+          <Circle cx={165} cy={165} r={164} fill="none" stroke={colors.plum} strokeWidth={1.5} strokeDasharray="6 8" opacity={0.5} />
+          <Circle cx={165} cy={165} r={135} fill={soft} opacity={0.6} />
+        </Svg>
+      </Pulse>
       <Svg width={size} height={size} viewBox="0 0 330 330">
-        <Circle cx={165} cy={165} r={164} fill="none" stroke={colors.plum} strokeWidth={1.5} strokeDasharray="6 8" opacity={0.5} />
-        <Circle cx={165} cy={165} r={135} fill={soft} opacity={0.6} />
         <Circle cx={165} cy={165} r={95} fill={colors.white} />
-        <Circle cx={165} cy={165} r={55} fill={core} />
-        <Path d="M150 148 q12 17 0 34 M160 140 q20 25 0 50 M170 132 q28 33 0 66" stroke={wave} strokeWidth={4} fill="none" strokeLinecap="round" />
       </Svg>
+      <Pulse from={0.92} to={1.08} duration={650} style={{ position: 'absolute' }}>
+        <Svg width={(110 * size) / 330} height={(110 * size) / 330} viewBox="110 110 110 110">
+          <Circle cx={165} cy={165} r={55} fill={core} />
+          <Path d="M150 148 q12 17 0 34 M160 140 q20 25 0 50 M170 132 q28 33 0 66" stroke={wave} strokeWidth={4} fill="none" strokeLinecap="round" />
+        </Svg>
+      </Pulse>
       <View style={[s.phone, { transform: [{ rotate: '-12deg' }, { scale }] }]}>
         <Text style={s.phoneText}>Stamps</Text>
         <View style={s.phoneDots}>

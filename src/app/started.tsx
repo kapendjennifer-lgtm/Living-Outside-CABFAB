@@ -15,7 +15,7 @@ export default function SessionStarted() {
   return (
     <Started
       title={c.started}
-      icon={c.icon}
+      kind={active.activity}
       cardTitle={c.sessionTitle}
       cardSub={`${c.spotTitle} · ${c.spotSub.split(' · ')[0]}`}
       stats={[{ label: c.timeLabel, value: clock(now - active.startedAt) }]}

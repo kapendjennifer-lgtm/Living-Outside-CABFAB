@@ -33,6 +33,10 @@ to skip ahead 15 minutes, jump to the 2 hour check, or let a timer run out.
   - `meeting/` join or host, `lobby`, `waiting`, `details`, `started`
   - `voucher`, `points` (How points work)
   - `social/` who's out, `join`, `status`, `plan`, `invite`, `going`
+  - `leaderboard/` weekly company ranking, `how`, `all`, `why` (not listed yet), `moved-up`
+  - `calendar` (your week, plans, sessions) and `account` (totals and settings)
+- `src/components/anim.tsx` motion: fade in, pop, pulse, twinkle, confetti, and `Pressy` (squish on press + haptic)
+- `src/lib/feedback.ts` haptics (tap, select, bump on NFC tap, success, warning), switchable in Account
 - `src/components/` shared UI: `kit` (chips, info rows, sheets), `Cards`, `TapScreen`, `Started`, `Icons`, tab bar, stamps
 - `src/lib/copy.ts` words and colours per activity, `rulesCopy.ts` the points tables
 - `src/lib/rules.ts` points and minimum minutes per activity
@@ -44,5 +48,6 @@ to skip ahead 15 minutes, jump to the 2 hour check, or let a timer run out.
 
 1. Onboarding + deep work loop with a simulated tap (done)
 2. Every screen of the final flow: all activities, edge cases, voucher, social, with local demo data (done)
+2b. Updated designs, leaderboard, account, calendar, haptics and animations (done)
 3. Supabase: accounts, sessions, stamps, colleagues and invites on the server, push notifications, real NFC tags
 4. Custom touchpoint hardware

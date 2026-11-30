@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ChipGroup, Radio } from '../../components/Choice';
 import { Title, TopLink } from '../../components/kit';
 import { Button, Screen } from '../../components/ui';
+import { haptic } from '../../lib/feedback';
 import { useStore, type StatusKind } from '../../lib/store';
 import { colors, type } from '../../theme';
 
@@ -26,6 +27,7 @@ export default function Status() {
           <Button
             label="Share status"
             onPress={() => {
+              haptic.success();
               setSocial({ status: st });
               router.replace('/social');
             }}

@@ -1,10 +1,12 @@
 // "A quick note": friendly message when something did not add points.
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { IconName } from '../components/Icons';
 import { IconDisc, Kicker, Title } from '../components/kit';
 import { Button, Screen } from '../components/ui';
 import { MEETINGS_PER_DAY } from '../lib/rules';
+import { haptic } from '../lib/feedback';
 import { useStore } from '../lib/store';
 import { colors, fonts } from '../theme';
 
@@ -18,6 +20,7 @@ const NOTES: Record<string, { icon: IconName; text: string }> = {
 export default function Note() {
   const { reason = 'too_short' } = useLocalSearchParams<{ reason?: string }>();
   const { lastOutcome } = useStore();
+  useEffect(() => haptic.warning(), []);
   let n = NOTES[reason] ?? NOTES.too_short;
   // Shorter-than-minimum walks, breaks and meetings get their own minute count.
   if (reason === 'too_short' && lastOutcome && lastOutcome.activity !== 'deep_work' && lastOutcome.activity !== 'team_session') {

@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { colors, fonts, type } from '../theme';
+import { Pressy } from './anim';
 import { Icon, type IconName } from './Icons';
 
 export function Kicker({ children, dark, center }: { children: string; dark?: boolean; center?: boolean }) {
@@ -31,7 +32,7 @@ export function Chip({ label, color = colors.sky, onPress, selected, dark }: { l
       <Text style={[s.chipText, { color: fg }]}>{label}</Text>
     </View>
   );
-  return onPress ? <Pressable accessibilityRole="button" onPress={onPress}>{body}</Pressable> : body;
+  return onPress ? <Pressy accessibilityRole="button" feel="select" onPress={onPress}>{body}</Pressy> : body;
 }
 
 export function IconDisc({ name, color = colors.yellow, size = 44, iconColor = colors.plum }: { name: IconName; color?: string; size?: number; iconColor?: string }) {
@@ -53,7 +54,7 @@ export function InfoRow({ icon, disc, title, sub, right, onPress }: { icon: Icon
       {right}
     </View>
   );
-  return onPress ? <Pressable onPress={onPress}>{row}</Pressable> : row;
+  return onPress ? <Pressy scaleTo={0.98} onPress={onPress}>{row}</Pressy> : row;
 }
 
 export function Bar({ value, track = colors.white, fill = colors.plum, height = 10 }: { value: number; track?: string; fill?: string; height?: number }) {
@@ -93,18 +94,18 @@ export function PersonRow({ name, right }: { name: string; right?: ReactNode }) 
 
 export function TopLink({ label = 'Back', onPress, dark }: { label?: string; onPress: () => void; dark?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={s.back}>
+    <Pressy accessibilityRole="button" onPress={onPress} style={s.back}>
       <Icon name="back" size={16} color={dark ? colors.cream : colors.plum} stroke={2} />
       <Text style={[s.backText, dark && { color: colors.cream }]}>{label}</Text>
-    </Pressable>
+    </Pressy>
   );
 }
 
 export function CloseButton({ onPress, dark }: { onPress: () => void; dark?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onPress} style={s.close}>
-      <Icon name="close" size={22} color={dark ? colors.cream : colors.plum} stroke={2} />
-    </Pressable>
+    <Pressy accessibilityRole="button" accessibilityLabel="Close" onPress={onPress} style={[s.close, { borderColor: dark ? colors.cream : colors.plum }]} scaleTo={0.85}>
+      <Icon name="close" size={18} color={dark ? colors.cream : colors.plum} stroke={2} />
+    </Pressy>
   );
 }
 
@@ -141,7 +142,7 @@ const s = StyleSheet.create({
   personName: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.plum },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, alignSelf: 'flex-start', marginLeft: -12, paddingHorizontal: 12 },
   backText: { fontFamily: fonts.medium, fontSize: 14, color: colors.plum },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-end', marginRight: -10 },
+  close: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-end', margin: 6 },
   dim: { flex: 1, backgroundColor: 'rgba(105,22,65,0.6)' },
   sheet: {
     position: 'absolute', left: 0, right: 0, bottom: 0, maxWidth: 440, alignSelf: 'center', width: '100%',

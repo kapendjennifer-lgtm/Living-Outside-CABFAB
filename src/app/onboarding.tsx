@@ -4,8 +4,11 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { DayOverview, PointsCard, RuleList, StampsCard } from '../components/Cards';
+import { DayOverview, RuleList, StampsCard } from '../components/Cards';
+import { FadeIn } from '../components/anim';
+import { PointsCarousel } from '../components/PointsCarousel';
 import { Icon } from '../components/Icons';
+import { Pressy } from '../components/anim';
 import { Chip, IconDisc, Label } from '../components/kit';
 import { TapTarget } from '../components/TapTarget';
 import { Button, Screen } from '../components/ui';
@@ -61,7 +64,7 @@ const STEPS: Step[] = [
   { n: '03', title: 'Your session starts right away!', visual: <MiniSession time="00:01" />, chip: true },
   { n: '04', title: 'Earn points every 30 minutes outside', visual: <MiniSession time="00:42:18" extra="+10 pts at 1 hour" />, chip: true },
   { n: '05', title: 'Done? Check out the same way', body: 'Tap your phone at the check-in point again. Your points go straight to your card.', visual: <TapTarget mode="out" scale={0.8} /> },
-  { n: '06', title: 'Get closer to a new stamp every time you go outside!', visual: <PointsCard points={30} /> },
+  { n: '06', title: 'Get closer to a new stamp every time you go outside!', visual: <PointsCarousel points={30} /> },
   { n: '07', title: 'Fill all 8 stamps to claim your reward!', visual: <StampsCard stamps={5} /> },
   { n: '08', title: 'Your day at a glance', body: 'At the end of each workday, see how much time you spent outside.', visual: <DayOverview {...EXAMPLE_DAY} /> },
 ];
@@ -97,9 +100,10 @@ export default function Onboarding() {
           <Pressable onPress={done} accessibilityRole="button">
             <Text style={s.skip}>{last ? '' : 'Skip'}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={last ? 'Start' : 'Next'} onPress={() => (last ? done() : setI(i + 1))} style={s.next}>
-            <Icon name={last ? 'check' : 'arrow'} size={26} stroke={2} />
-          </Pressable>
+          <Pressy accessibilityRole="button" accessibilityLabel={last ? 'Get started' : 'Next'} onPress={() => (last ? done() : setI(i + 1))} style={[s.next, last && s.start]} scaleTo={0.9}>
+            {last ? <Text style={s.startText}>Get started</Text> : null}
+            <Icon name="arrow" size={last ? 20 : 26} stroke={2} />
+          </Pressy>
         </View>
       }
     >
@@ -108,11 +112,14 @@ export default function Onboarding() {
           <View key={k} style={[s.dot, k + 1 <= i && s.dotOn]} />
         ))}
       </View>
-      {step.chip ? <Chip label="Work session" color={colors.yellow} /> : null}
-      {step.n ? <Text style={s.n}>{step.n}</Text> : null}
-      <Text style={s.title}>{step.title}</Text>
-      {step.body ? <Text style={s.body}>{step.body}</Text> : null}
-      {step.visual ? <View style={s.visual}>{step.visual}</View> : null}
+      <FadeIn key={i} style={s.step}>
+        {step.visual ? <View style={s.visualTop}>{step.visual}</View> : <View />}
+        <View>
+          {step.n ? <Text style={s.n}>{step.n}</Text> : null}
+          <Text style={s.title}>{step.title}</Text>
+          {step.body ? <Text style={s.body}>{step.body}</Text> : null}
+        </View>
+      </FadeIn>
     </Screen>
   );
 }
@@ -127,7 +134,10 @@ const s = StyleSheet.create({
   n: { ...type.display, color: colors.yellow, marginTop: 12 },
   title: { ...type.title, color: colors.cream, marginTop: 8 },
   body: { ...type.body, color: colors.cream, opacity: 0.85, marginTop: 12 },
-  visual: { marginTop: 24, alignItems: 'stretch' },
+  step: { flexGrow: 1, justifyContent: 'space-between' },
+  visualTop: { marginBottom: 24, alignItems: 'stretch' },
+  start: { width: 'auto', paddingHorizontal: 18, flexDirection: 'row', gap: 6 },
+  startText: { fontFamily: fonts.medium, fontSize: 15, color: colors.plum },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   skip: { ...type.body, color: colors.cream, opacity: 0.7 },
   next: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center' },

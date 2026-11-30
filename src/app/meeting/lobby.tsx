@@ -31,7 +31,7 @@ export default function Lobby() {
   const meetingsToday = earned.filter((e) => e.activity === 'meeting' && new Date(e.at).toDateString() === day).length;
 
   return (
-    <Screen scroll footer={<TabBar active="people" />} style={{ gap: 12 }}>
+    <Screen scroll footer={<TabBar active="trophy" />} style={{ gap: 12 }}>
       <TopLink onPress={() => router.replace('/meeting')} />
       <Title>Outdoor meeting</Title>
       <View style={s.card}>

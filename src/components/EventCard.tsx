@@ -16,7 +16,7 @@ export function EventCard({ letter, title, lines }: { letter: string; title: str
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.sky, borderRadius: 24, padding: 24, gap: 6 },
+  card: { backgroundColor: colors.white, borderRadius: 24, padding: 20, gap: 4 },
   title: { fontFamily: fonts.bold, fontSize: 24, color: colors.plum, marginTop: 8 },
   line: { ...type.body, color: colors.plum },
 });

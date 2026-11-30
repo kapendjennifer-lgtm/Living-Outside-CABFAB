@@ -3,7 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, type } from '../theme';
 import { Icon, type IconName } from './Icons';
 import { Bar, IconDisc, Label } from './kit';
+import type { ActivityId } from '../lib/rules';
 import { StampGrid } from './Stamps';
+
+const DEMO: ActivityId[] = ['break', 'walk', 'deep_work', 'break', 'meeting', 'team_session', 'walk', 'deep_work'];
 
 // Sky "Your Points" hero: 30 pts out of 50, track, cup circle, arrow.
 export function PointsCard({ points, onPress }: { points: number; onPress?: () => void }) {
@@ -36,15 +39,13 @@ export function PointsCard({ points, onPress }: { points: number; onPress?: () =
   );
 }
 
-export function StampsCard({ stamps }: { stamps: number }) {
+export function StampsCard({ stamps, kinds }: { stamps: number; kinds?: ActivityId[] }) {
   const onCard = stamps % 8 || (stamps > 0 ? 8 : 0);
   return (
     <View style={s.stamps}>
-      <View style={s.stampsHead}>
-        <Label>Your stamps</Label>
-        <Text style={s.stampsCount}>{onCard}/8</Text>
-      </View>
-      <StampGrid count={stamps} />
+      <Label style={{ textAlign: 'center' }}>Your stamps</Label>
+      <Text style={s.stampsCount}>{onCard}/8</Text>
+      <StampGrid count={stamps} kinds={kinds ?? DEMO} />
     </View>
   );
 }
@@ -115,9 +116,9 @@ const s = StyleSheet.create({
     position: 'absolute', right: 16, bottom: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.yellow,
     alignItems: 'center', justifyContent: 'center',
   },
-  stamps: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.plum, borderRadius: 24, padding: 20, gap: 14 },
+  stamps: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.plum, borderRadius: 24, padding: 16, gap: 12 },
   stampsHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  stampsCount: { fontFamily: fonts.bold, fontSize: 18, color: colors.plum },
+  stampsCount: { fontFamily: fonts.bold, fontSize: 18, color: colors.plum, textAlign: 'center', marginTop: -8 },
   day: { backgroundColor: colors.cream, borderRadius: 24, padding: 20, gap: 10 },
   dayTotal: { fontFamily: fonts.bold, fontSize: 40, letterSpacing: -1, color: colors.plum },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

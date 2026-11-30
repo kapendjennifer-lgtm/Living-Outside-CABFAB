@@ -2,7 +2,10 @@
 // the new stamp, and the card with duration and stamps so far.
 import { Redirect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { ART, ArtIcon } from '../components/ActivityArt';
+import { Burst, FadeIn, Pop, Twinkle } from '../components/anim';
 import { Icon } from '../components/Icons';
+import { haptic } from '../lib/feedback';
 import { Chip, CloseButton, Kicker, Label } from '../components/kit';
 import { StampDots } from '../components/Stamps';
 import { Button, Screen } from '../components/ui';
@@ -18,6 +21,7 @@ export default function Summary() {
   const { lastOutcome: o, stamps, points } = useStore();
   if (!o || !o.counted) return <Redirect href="/home" />;
   const c = COPY[o.activity];
+  const art = ART[o.activity];
   const onCard = stamps % STAMPS_PER_VOUCHER || (stamps > 0 ? STAMPS_PER_VOUCHER : 0);
   const left = STAMPS_PER_VOUCHER - onCard;
   const full = onCard === STAMPS_PER_VOUCHER;
@@ -29,12 +33,21 @@ export default function Summary() {
       <View style={{ alignItems: 'center' }}>
         <CloseButton dark onPress={() => router.replace('/home')} />
         <Kicker dark center>{c.doneKicker}</Kicker>
-        <Text style={s.title}>{o.newStamp ? '1 stamp added' : `+${o.points} points`}</Text>
-        <View style={s.slot}>
-          <View style={s.stamp}>
-            <Icon name={c.icon} size={60} stroke={1.5} />
-            <Text style={s.stampPts}>+{o.points} pts</Text>
+        <FadeIn delay={100}>
+          <Text style={s.title}>{o.newStamp ? '1 stamp added' : `+${o.points} points`}</Text>
+        </FadeIn>
+        <View style={s.stage}>
+          <Twinkle style={s.sparkL}><Icon name="sun" size={30} color={colors.yellow} /></Twinkle>
+          <View style={s.slot}>
+            <Burst />
+            <Pop delay={350} rotate={-8} onDone={() => haptic.success()}>
+              <View style={[s.stamp, { backgroundColor: art.bg }]}>
+                <ArtIcon art={art.art} size={72} color={art.fg} />
+                <Text style={[s.stampPts, { color: art.bg === colors.plum || art.bg === colors.cobalt || art.bg === colors.orange ? colors.cream : colors.plum }]}>+{o.points} pts</Text>
+              </View>
+            </Pop>
           </View>
+          <Twinkle delay={500} style={s.sparkR}><Icon name="sun" size={22} color={colors.cream} /></Twinkle>
         </View>
         <View style={s.chips}>
           {chips.map((t) => (
@@ -43,7 +56,7 @@ export default function Summary() {
         </View>
       </View>
 
-      <View style={s.card}>
+      <FadeIn delay={500} y={40} style={s.card}>
         <View style={s.stats}>
           <View>
             <Label>Duration</Label>
@@ -63,15 +76,17 @@ export default function Summary() {
               : `${POINTS_PER_STAMP - (points % POINTS_PER_STAMP)} more points to your next stamp.`}
         </Text>
         <Button label={full && o.newStamp ? 'Claim my coffee' : 'Done'} onPress={go} />
-      </View>
+      </FadeIn>
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
   title: { fontFamily: fonts.bold, fontSize: 48, lineHeight: 50, letterSpacing: -1.4, color: colors.cream, textAlign: 'center' },
-  slot: {
-    marginTop: 20, width: 184, height: 184, borderRadius: 92, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.cream,
+  stage: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 20 },
+  sparkL: { marginTop: -60 },
+  sparkR: { marginTop: 60 },
+  slot: { width: 184, height: 184, borderRadius: 92, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.cream,
     alignItems: 'center', justifyContent: 'center',
   },
   stamp: { width: 136, height: 136, borderRadius: 68, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] },

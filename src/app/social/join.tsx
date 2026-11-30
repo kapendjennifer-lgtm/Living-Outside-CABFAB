@@ -4,6 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 import { EventCard } from '../../components/EventCard';
 import { Title, TopLink } from '../../components/kit';
 import { Button, Screen } from '../../components/ui';
+import { haptic } from '../../lib/feedback';
 import { useStore } from '../../lib/store';
 import { colors, type } from '../../theme';
 
@@ -17,6 +18,7 @@ export default function Join() {
           <Button
             label="I'm on my way"
             onPress={() => {
+              haptic.success();
               setSocial({ joining: 'Lena' });
               router.replace('/checkin?activity=team_session');
             }}

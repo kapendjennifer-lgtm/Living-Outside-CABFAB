@@ -12,7 +12,7 @@ import { colors, fonts, type } from '../theme';
 export default function HowPointsWork() {
   const { vouchersReady, vouchersUsed } = useStore();
   return (
-    <Screen dark scroll footer={<TabBar active="rewards" />} style={{ gap: 14 }}>
+    <Screen dark scroll footer={<TabBar active="home" />} style={{ gap: 14 }}>
       <Kicker dark>50 points = 1 stamp</Kicker>
       <Text style={s.title}>How points work</Text>
       {vouchersReady > 0 || vouchersUsed.length > 0 ? (

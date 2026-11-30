@@ -1,16 +1,18 @@
-// Bottom pill tab bar: Home (sprout), People, Chat, Rewards (cup). Yellow circle on the active tab.
+// Bottom pill tab bar from the newest Home: Home (sprout), Calendar, Leaderboard (trophy), Account.
+// The yellow circle slides to the active tab.
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { colors } from '../theme';
+import { Pressy } from './anim';
 import { Icon, type IconName } from './Icons';
 
-export type Tab = 'home' | 'people' | 'chat' | 'rewards';
+export type Tab = 'home' | 'calendar' | 'trophy' | 'account';
 
 const TABS: { id: Tab; icon: IconName; href: string; label: string }[] = [
   { id: 'home', icon: 'sprout', href: '/home', label: 'Home' },
-  { id: 'people', icon: 'group', href: '/social', label: "Who's out" },
-  { id: 'chat', icon: 'chat', href: '/social/invite', label: 'Invites' },
-  { id: 'rewards', icon: 'cup', href: '/points', label: 'Rewards' },
+  { id: 'calendar', icon: 'calendar', href: '/calendar', label: 'Calendar' },
+  { id: 'trophy', icon: 'trophy', href: '/social', label: "Who's out and leaderboard" },
+  { id: 'account', icon: 'person', href: '/account', label: 'Account' },
 ];
 
 export function TabBar({ active }: { active: Tab }) {
@@ -19,16 +21,18 @@ export function TabBar({ active }: { active: Tab }) {
       {TABS.map((t) => {
         const on = t.id === active;
         return (
-          <Pressable
+          <Pressy
             key={t.id}
             accessibilityRole="tab"
             accessibilityLabel={t.label}
             accessibilityState={{ selected: on }}
+            feel="select"
+            scaleTo={0.85}
             onPress={() => !on && router.replace(t.href as never)}
             style={[s.item, on && s.on]}
           >
-            <Icon name={t.icon} size={26} color={on ? colors.plum : colors.cream} />
-          </Pressable>
+            <Icon name={t.icon} size={24} color={on ? colors.plum : colors.cream} />
+          </Pressy>
         );
       })}
     </View>

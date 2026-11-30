@@ -11,7 +11,7 @@ export default function MeetingStarted() {
   return (
     <Started
       title="Outside Meeting Has Started"
-      icon="group"
+      kind="meeting"
       cardTitle="Team Meeting"
       cardSub="Binckhaven park · Table 1"
       stats={[

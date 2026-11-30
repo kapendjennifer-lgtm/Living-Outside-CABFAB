@@ -12,6 +12,7 @@ export const colors = {
   clay: '#C1472D',
   ink: '#23211B',
   straw: '#F5ED6A',
+  cobalt: '#1D2FBE',
   plumSoft: 'rgba(105, 22, 65, 0.55)',
 };
 
