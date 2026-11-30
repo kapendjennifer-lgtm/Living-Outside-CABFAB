@@ -92,7 +92,7 @@ export function Pressy({ style, scaleTo = 0.96, feel = 'tap', onPressIn, onPress
   const outer: Record<string, unknown> = {};
   const inner: Record<string, unknown> = {};
   for (const [k, val] of Object.entries(flat)) (OUTER.has(k) || k.startsWith('margin') ? outer : inner)[k] = val;
-  if ('flex' in outer || 'flexGrow' in outer || 'width' in outer) inner.flexGrow = 1;
+  if ('flex' in outer || 'flexGrow' in outer) inner.flexGrow = 1;
   return (
     <Pressable
       {...rest}

@@ -13,11 +13,11 @@ import { StoreProvider, useStore } from '../lib/store';
 function Gate() {
   const { ready } = useStore();
   if (!ready) return null;
-  // Pushed screens slide in; tab screens cross-fade; celebrations rise from the bottom.
+  // Pushed screens slide in; tab screens swap instantly so the tab bar bubble can flow; celebrations rise from the bottom.
   return (
     <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', gestureEnabled: true }}>
-      {['home', 'calendar', 'social/index', 'account', 'index'].map((n) => (
-        <Stack.Screen key={n} name={n} options={{ animation: 'fade' }} />
+      {['home', 'calendar', 'social/index', 'account', 'leaderboard/index'].map((n) => (
+        <Stack.Screen key={n} name={n} options={{ animation: 'none' }} />
       ))}
       {['started', 'stamp', 'meeting/started', 'reminder', 'voucher', 'leaderboard/moved-up'].map((n) => (
         <Stack.Screen key={n} name={n} options={{ animation: 'fade_from_bottom' }} />
