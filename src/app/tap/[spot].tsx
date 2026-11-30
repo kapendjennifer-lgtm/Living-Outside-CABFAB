@@ -7,6 +7,7 @@ import { Text } from 'react-native';
 import { Kicker, Title } from '../../components/kit';
 import { Button, Screen, text } from '../../components/ui';
 import { COPY } from '../../lib/copy';
+import { haptic } from '../../lib/feedback';
 import { SPOTS } from '../../lib/spots';
 import { useStore } from '../../lib/store';
 
@@ -22,10 +23,12 @@ export default function Tap() {
   useEffect(() => {
     if (handled.current || !spot) return;
     handled.current = true;
+    haptic.bump(); // the phone just touched the touchpoint
     if (active && active.spot === spot.id) {
       const out = checkOut();
       router.replace(out?.counted ? '/stamp' : `/note?reason=${out?.counted === false ? out.reason : 'too_short'}`);
     } else if (active) {
+      haptic.warning();
       setResult('busy');
     } else if (spot.activity === 'meeting') {
       router.replace('/meeting');

@@ -1,17 +1,18 @@
 // Radio rows and chip groups for "What's your status?" and "Plan something together".
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, type } from '../theme';
+import { Pressy } from './anim';
 import { Avatar, Chip, Label } from './kit';
 
 export function Radio({ title, sub, on, onPress }: { title: string; sub: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[s.radio, on && s.radioOn]}>
+    <Pressy feel="select" scaleTo={0.98} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[s.radio, on && s.radioOn]}>
       <View style={s.circle}>{on ? <View style={s.inner} /> : null}</View>
       <View style={{ flex: 1 }}>
         <Text style={s.title}>{title}</Text>
         <Text style={s.sub}>{sub}</Text>
       </View>
-    </Pressable>
+    </Pressy>
   );
 }
 
@@ -30,17 +31,17 @@ export function ChipGroup({ label, options, value, onChange }: { label: string; 
 
 export function Check({ name, on, onPress }: { name: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={s.check}>
+    <Pressy feel="select" onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.check, on && { backgroundColor: colors.sky }]}>
       <Avatar letter={name[0]} />
       <Text style={[s.title, { flex: 1 }]}>{name}</Text>
       <View style={[s.box, on && s.boxOn]}>{on ? <Text style={s.tick}>✓</Text> : null}</View>
-    </Pressable>
+    </Pressy>
   );
 }
 
 const s = StyleSheet.create({
   radio: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: colors.white, borderRadius: 20, borderWidth: 1.5, borderColor: 'transparent', padding: 14 },
-  radioOn: { borderColor: colors.plum },
+  radioOn: { borderColor: colors.plum, backgroundColor: colors.sky },
   circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.plum, alignItems: 'center', justifyContent: 'center' },
   inner: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.plum },
   title: { fontFamily: fonts.medium, fontSize: 16, color: colors.plum },

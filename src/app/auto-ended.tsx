@@ -2,11 +2,12 @@
 // "Auto check out" in Figma). A session without a tap out counts for 30 minutes.
 // "I left earlier" opens the time picker; the end time can only move earlier.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Chip, InfoRow, Kicker, Label, Note, Sheet, Title } from '../components/kit';
 import { Button, Screen } from '../components/ui';
 import { AUTO_END_CREDIT_MIN } from '../lib/rules';
+import { haptic } from '../lib/feedback';
 import { useStore } from '../lib/store';
 import { duration, hhmm } from '../lib/time';
 import { colors, fonts, type } from '../theme';
@@ -17,6 +18,7 @@ export default function AutoEnded() {
   const { meeting } = useLocalSearchParams<{ meeting?: string }>();
   const { lastOutcome: o, moveEndEarlier } = useStore();
   const [picker, setPicker] = useState(false);
+  useEffect(() => haptic.warning(), []);
   const [pick, setPick] = useState<number | null>(null);
   if (!o) return null;
 

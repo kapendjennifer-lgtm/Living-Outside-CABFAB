@@ -25,13 +25,24 @@ export default function Demo() {
   const groups: [string, Item[]][] = [
     ['01 Onboarding', [{ label: 'Onboarding (11 screens)', go: to('/onboarding') }]],
     ['02 Home & social', [
-      { label: 'Home', go: to('/home') },
+      { label: 'Home', go: () => { st.loadDemo(); setTimeout(() => router.push('/home'), 0); } },
+      { label: 'Calendar', go: to('/calendar') },
+      { label: 'Account', go: to('/account') },
       { label: "Who's out", go: to('/social') },
       { label: 'Join confirmed', go: to('/social/join') },
       { label: 'My status', go: to('/social/status') },
       { label: 'Plan together', go: to('/social/plan') },
+      { label: 'Invite sent', go: () => { st.setSocial({ invited: ['Mara'] }); setTimeout(() => router.push('/social'), 0); } },
       { label: 'Invite received', go: () => { st.setSocial({ coffeeWalk: 'invited' }); router.push('/social/invite'); } },
       { label: 'Coffee walk confirmed', go: to('/social/going') },
+    ]],
+    ['Leaderboard', [
+      { label: 'Leaderboard', go: to('/leaderboard') },
+      { label: 'How it is counted', go: to('/leaderboard/how') },
+      { label: 'Almost there (not listed yet)', go: to('/leaderboard?state=almost') },
+      { label: 'All companies', go: to('/leaderboard/all') },
+      { label: 'Why am I not listed?', go: to('/leaderboard/why') },
+      { label: 'Moved up', go: to('/leaderboard/moved-up') },
     ]],
     ['03/04 Deep work & team session', [
       { label: 'Check-in tap', go: to('/checkin?activity=deep_work') },

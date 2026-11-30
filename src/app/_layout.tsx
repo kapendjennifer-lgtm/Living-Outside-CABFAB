@@ -13,7 +13,17 @@ import { StoreProvider, useStore } from '../lib/store';
 function Gate() {
   const { ready } = useStore();
   if (!ready) return null;
-  return <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />;
+  // Pushed screens slide in; tab screens cross-fade; celebrations rise from the bottom.
+  return (
+    <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', gestureEnabled: true }}>
+      {['home', 'calendar', 'social/index', 'account', 'index'].map((n) => (
+        <Stack.Screen key={n} name={n} options={{ animation: 'fade' }} />
+      ))}
+      {['started', 'stamp', 'meeting/started', 'reminder', 'voucher', 'leaderboard/moved-up'].map((n) => (
+        <Stack.Screen key={n} name={n} options={{ animation: 'fade_from_bottom' }} />
+      ))}
+    </Stack>
+  );
 }
 
 export default function RootLayout() {

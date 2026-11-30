@@ -7,6 +7,7 @@ import { Bar, Kicker, Label, Title } from '../components/kit';
 import { TabBar } from '../components/TabBar';
 import { TapMini } from '../components/TapTarget';
 import { Button, Screen } from '../components/ui';
+import { haptic } from '../lib/feedback';
 import { useStore } from '../lib/store';
 import { clock, useNow } from '../lib/time';
 import { colors, fonts, type } from '../theme';
@@ -16,6 +17,7 @@ const WINDOW = 2 * 60000;
 export default function TableClaimed() {
   const { active, tapAgain, checkOut } = useStore();
   const [since] = useState(Date.now());
+  useEffect(() => haptic.warning(), []);
   const now = useNow();
   const left = Math.max(0, WINDOW - (now - since));
 
