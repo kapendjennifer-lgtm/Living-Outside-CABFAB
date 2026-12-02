@@ -141,6 +141,13 @@ function finish(state: State, a: ActiveSession, endedAt: number, auto: boolean, 
   return { outcome: { ...o, activity: a.activity, spot: a.spot, startedAt: a.startedAt, endedAt, auto, newStamp }, earned, points: gained };
 }
 
+// Where the email's "Sign in" link should come back to. On the web that is this
+// site (including /Living-Outside-CABFAB on GitHub Pages), in the app the app itself.
+function signInReturnUrl() {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') return `${window.location.origin}${process.env.EXPO_PUBLIC_BASE_URL ?? ''}/sign-in`;
+  return Linking.createURL('sign-in');
+}
+
 // The "Sign in" link in Supabase's email opens the app (or the web page) with the
 // sign in inside the address: #access_token=…&refresh_token=… (or ?code=…).
 // Returns true when it signed someone in, or an error sentence.
@@ -299,7 +306,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim().toLowerCase(),
         // Where the email's "Sign in" link comes back to: this app's sign in screen.
-        options: { shouldCreateUser: true, emailRedirectTo: Linking.createURL('sign-in') },
+        options: { shouldCreateUser: true, emailRedirectTo: signInReturnUrl() },
       });
       return error ? friendly(error) : null;
     },
