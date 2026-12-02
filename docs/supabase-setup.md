@@ -42,6 +42,13 @@ Open the email on the same device as the app: on your computer when you test in 
 
 Good to know: Supabase's built in email only sends a few emails per hour, and only to people in your Supabase team. That's fine for testing with your own email. Before colleagues join, we connect a proper email service (like Resend). That also lets us change the email's text, and add a 6 digit code (the app already has a "Got a code instead?" box for that).
 
+### Testing without email
+
+Supabase's built in email allows only a few emails per hour. To test without waiting:
+
+1. **Authentication > Users > Add user > Create new user**. Type an email and a password, and tick **Auto Confirm User**.
+2. In the app, tap **Sign in with a password instead** and use that email and password.
+
 ## 4. Copy two values into the app
 
 1. Left menu: **Project Settings** (the cog), then **API Keys**. Copy the **Publishable key** (starts with `sb_publishable_`). If you only see "anon public", that one works too.
