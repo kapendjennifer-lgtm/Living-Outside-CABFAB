@@ -9,14 +9,16 @@ import { Kicker, Label, Title } from '../../components/kit';
 import { NetworkSwitch } from '../../components/Segmented';
 import { TabBar } from '../../components/TabBar';
 import { Screen } from '../../components/ui';
-import { BUILDING, COMPANIES, MIN_COLLEAGUES, totalStamps } from '../../lib/leaderboard';
+import { BUILDING, MIN_COLLEAGUES, useLeaderboard } from '../../lib/leaderboard';
 import { colors, fonts, type } from '../../theme';
 
 export default function Leaderboard() {
   const { state } = useLocalSearchParams<{ state?: string }>();
-  const almost = state === 'almost';
-  const mine = COMPANIES.find((c) => c.mine)!;
-  const mineRank = COMPANIES.indexOf(mine) + 1;
+  const { companies, mine, total } = useLeaderboard();
+  // "Almost there" when your company has fewer than 3 colleagues in the app (or the demo asks for it).
+  const almost = state === 'almost' || (!!mine && !mine.listed);
+  const have = state === 'almost' ? 1 : Math.min(mine?.colleagues ?? 1, MIN_COLLEAGUES);
+  const toGo = MIN_COLLEAGUES - have;
 
   return (
     <Screen footer={<TabBar active="trophy" />} style={{ gap: 12 }}>
@@ -27,16 +29,16 @@ export default function Leaderboard() {
       {almost ? (
         <FadeIn style={[s.hero, { backgroundColor: colors.pink }]}>
           <Label>Almost there</Label>
-          <Text style={s.heroTitle}>2 more colleagues to go</Text>
-          <Text style={s.small}>{`${mine.name} shows up here once ${MIN_COLLEAGUES} colleagues have used the app. 1 of ${MIN_COLLEAGUES} so far.`}</Text>
-          <Dots filled={1} of={MIN_COLLEAGUES} />
+          <Text style={s.heroTitle}>{`${toGo} more colleague${toGo === 1 ? '' : 's'} to go`}</Text>
+          <Text style={s.small}>{`${mine?.name ?? 'Your company'} shows up here once ${MIN_COLLEAGUES} colleagues have used the app. ${have} of ${MIN_COLLEAGUES} so far.`}</Text>
+          <Dots filled={have} of={MIN_COLLEAGUES} />
         </FadeIn>
       ) : (
         <FadeIn style={s.hero}>
           <View style={{ flex: 1 }}>
             <Label>Outside together this week</Label>
-            <Text style={s.heroTitle}>{totalStamps()} stamps</Text>
-            <Text style={s.small}>{`from ${COMPANIES.length} companies at ${BUILDING}`}</Text>
+            <Text style={s.heroTitle}>{total} stamps</Text>
+            <Text style={s.small}>{`from ${companies.length} ${companies.length === 1 ? 'company' : 'companies'} at ${BUILDING}`}</Text>
           </View>
           <Pop delay={250}>
             <View style={s.trophy}>
@@ -49,10 +51,10 @@ export default function Leaderboard() {
         </FadeIn>
       )}
 
-      {COMPANIES.slice(0, 3).map((c, i) => (
+      {companies.slice(0, 3).map((c, i) => (
         <CompanyRow key={c.name} c={c} rank={i + 1} delay={120 + i * 70} />
       ))}
-      {!almost ? <CompanyRow c={mine} rank={mineRank} delay={360} /> : null}
+      {!almost && mine && mine.rank > 3 ? <CompanyRow c={mine} rank={mine.rank} delay={360} /> : null}
 
       <View style={{ alignItems: 'center', gap: 4, marginTop: 4 }}>
         {almost ? <LinkRow label="Why isn't my company listed?" href="/leaderboard/why" /> : <LinkRow label="See all companies" href="/leaderboard/all" />}
