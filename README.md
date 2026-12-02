@@ -11,8 +11,9 @@ npm install
 npx expo start        # press w for the browser, or scan the QR code with Expo Go
 ```
 
-Without a `.env.local` file the app runs in **sample mode** (no sign in, saved on the phone).
-To use real accounts, follow [docs/supabase-setup.md](docs/supabase-setup.md).
+The app talks to our Supabase project (its public URL and key are in `.env`), so you sign in with your email.
+To try it without accounts (**sample mode**, saved on the phone), rename `.env` while you run it.
+Setting up Supabase from scratch: [docs/supabase-setup.md](docs/supabase-setup.md).
 
 ## How a tap works
 

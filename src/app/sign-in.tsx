@@ -1,8 +1,8 @@
-// Sign in: work email, then the code from the email, then your name and company.
+// Sign in: work email, then tap "Sign in" in the email (or type its code), then your name and company.
 // One account per person. Your stamps follow you to any phone you sign in on.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { FadeIn } from '../components/anim';
 import { Icon } from '../components/Icons';
 import { Label, TopLink } from '../components/kit';
@@ -23,7 +23,8 @@ function Field({ label, ...props }: TextInputProps & { label: string }) {
 }
 
 export default function SignIn() {
-  const { signedIn, needsProfile, account, sendCode, verifyCode, saveProfile } = useStore();
+  const { signedIn, needsProfile, account, sendCode, verifyCode, saveProfile, linkError } = useStore();
+  const [showCode, setShowCode] = useState(false);
   const [step, setStep] = useState<Step>(signedIn ? 'profile' : 'email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -57,9 +58,11 @@ export default function SignIn() {
 
   const footer =
     step === 'email' ? (
-      <Button variant="yellow" label={busy ? 'Sending…' : 'Email me a code'} onPress={() => validEmail && !busy && run(() => sendCode(email), 'code')} />
+      <Button variant="yellow" label={busy ? 'Sending…' : 'Email me a sign in link'} onPress={() => validEmail && !busy && run(() => sendCode(email), 'code')} />
     ) : step === 'code' ? (
-      <Button variant="yellow" label={busy ? 'Checking…' : 'Sign in'} onPress={() => code.trim().length >= 6 && !busy && run(() => verifyCode(email, code))} />
+      showCode ? (
+        <Button variant="yellow" label={busy ? 'Checking…' : 'Sign in'} onPress={() => code.trim().length >= 6 && !busy && run(() => verifyCode(email, code))} />
+      ) : null
     ) : (
       <Button
         variant="yellow"
@@ -79,7 +82,7 @@ export default function SignIn() {
         <FadeIn key="email" style={s.step}>
           <Text style={s.hand}>Welcome!</Text>
           <Text style={s.title}>Sign in with your work email</Text>
-          <Text style={s.body}>We send you a code. No password to remember.</Text>
+          <Text style={s.body}>We email you a sign in link. No password to remember.</Text>
           <Field
             label="Work email"
             value={email}
@@ -98,7 +101,14 @@ export default function SignIn() {
       {step === 'code' ? (
         <FadeIn key="code" style={s.step}>
           <Text style={s.title}>Check your email</Text>
-          <Text style={s.body}>{`We sent a code to ${email.trim()}. Type it here.`}</Text>
+          <Text style={s.body}>{`We sent an email to ${email.trim()}. Open it on this ${Platform.OS === 'web' ? 'computer' : 'phone'} and tap "Sign in". You land back here, signed in.`}</Text>
+          <Text style={s.link} onPress={() => run(() => sendCode(email))}>Send a new email</Text>
+          {!showCode ? <Text style={s.link} onPress={() => setShowCode(true)}>Got a code instead?</Text> : null}
+        </FadeIn>
+      ) : null}
+
+      {step === 'code' && showCode ? (
+        <FadeIn key="codefield" style={s.step}>
           <Field
             label="Code"
             value={code}
@@ -110,7 +120,6 @@ export default function SignIn() {
             maxLength={10}
             onSubmitEditing={() => run(() => verifyCode(email, code))}
           />
-          <Text style={s.link} onPress={() => run(() => sendCode(email))}>Send a new code</Text>
         </FadeIn>
       ) : null}
 
@@ -127,7 +136,7 @@ export default function SignIn() {
         </FadeIn>
       ) : null}
 
-      {error ? <Text style={s.error}>{error}</Text> : null}
+      {error || (linkError && !signedIn) ? <Text style={s.error}>{error ?? `That sign in link didn't work: ${linkError}. Ask for a new email.`}</Text> : null}
     </Screen>
   );
 }

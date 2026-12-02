@@ -3,6 +3,8 @@
 // the phone updates the screen right away, then the server scores the points and the
 // app takes the server's numbers. Without Supabase ("sample mode") it all stays on this phone.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Linking from 'expo-linking';
+import { Platform } from 'react-native';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { setHaptics } from './feedback';
 import { friendly, loadAll, sessionFromRow, type RemoteData } from './remote';
@@ -62,6 +64,7 @@ type Api = State & {
   verifyCode: (email: string, code: string) => Promise<string | null>;
   saveProfile: (name: string, companyCode?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+  linkError: string | null; // the "Sign in" link from the email did not work
   refresh: () => Promise<void>;
   points: number; // all-time total
   stamps: number; // all-time stamps (50 points each)
@@ -138,6 +141,25 @@ function finish(state: State, a: ActiveSession, endedAt: number, auto: boolean, 
   return { outcome: { ...o, activity: a.activity, spot: a.spot, startedAt: a.startedAt, endedAt, auto, newStamp }, earned, points: gained };
 }
 
+// The "Sign in" link in Supabase's email opens the app (or the web page) with the
+// sign in inside the address: #access_token=…&refresh_token=… (or ?code=…).
+// Returns true when it signed someone in, or an error sentence.
+async function takeSignInLink(url: string | null): Promise<true | string | null> {
+  if (!supabase || !url || !/access_token|[?&]code=|error_description/.test(url)) return null;
+  const params = new URLSearchParams(url.split(/[#?]/).slice(1).join('&'));
+  if (Platform.OS === 'web' && typeof window !== 'undefined') window.history.replaceState(null, '', window.location.pathname);
+  if (params.get('error_description')) return params.get('error_description')!.replace(/\+/g, ' ');
+  const access_token = params.get('access_token');
+  const refresh_token = params.get('refresh_token');
+  const code = params.get('code');
+  const { error } = access_token && refresh_token
+    ? await supabase.auth.setSession({ access_token, refresh_token })
+    : code
+      ? await supabase.auth.exchangeCodeForSession(code)
+      : { error: null };
+  return error ? friendly(error) : true;
+}
+
 // Puts the server's copy of your data into the app state.
 function merge(s: State, d: RemoteData): State {
   return {
@@ -157,6 +179,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
   const latest = useRef(state);
   latest.current = state;
 
@@ -188,6 +211,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setState({ ...initial, ...saved, settings: { ...initial.settings, ...(saved.settings ?? {}) } });
         }
         if (supabase) {
+          // Opened from the email's "Sign in" link?
+          const link = await takeSignInLink(await Linking.getInitialURL());
+          if (typeof link === 'string') setLinkError(link);
+          if (link === true) {
+            await AsyncStorage.removeItem(KEY);
+            setState(initial); // a fresh sign in: don't keep someone else's data
+          }
           const { data } = await supabase.auth.getSession();
           if (data.session) {
             setSignedIn(true);
@@ -207,7 +237,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setState(initial);
       }
     });
-    return () => sub?.data.subscription.unsubscribe();
+    // The link can also arrive while the app is already open.
+    const linkSub = Linking.addEventListener('url', async ({ url }) => {
+      const link = await takeSignInLink(url);
+      if (typeof link === 'string') setLinkError(link);
+      if (link === true) {
+        setLinkError(null);
+        await AsyncStorage.removeItem(KEY);
+        setState(initial);
+        await refresh();
+        setSignedIn(true);
+      }
+    });
+    return () => {
+      sub?.data.subscription.unsubscribe();
+      linkSub.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -246,10 +291,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     stampKinds: stampKinds(state.earned),
     streak: streak(state.log),
     ready,
+    linkError,
 
     sendCode: async (email) => {
       if (!supabase) return 'Supabase is not set up yet';
-      const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } });
+      setLinkError(null);
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim().toLowerCase(),
+        // Where the email's "Sign in" link comes back to: this app's sign in screen.
+        options: { shouldCreateUser: true, emailRedirectTo: Linking.createURL('sign-in') },
+      });
       return error ? friendly(error) : null;
     },
     verifyCode: async (email, code) => {
