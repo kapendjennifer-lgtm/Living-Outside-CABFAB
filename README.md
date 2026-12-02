@@ -4,6 +4,11 @@ App for cabfab's Outside Office: tap your phone on a touchpoint outside to check
 
 Built with Expo (React Native + TypeScript), Expo Router and Supabase (accounts and database).
 
+## Try it without installing anything
+
+Open **https://kapendjennifer-lgtm.github.io/Living-Outside-CABFAB/** on your computer or phone.
+It updates by itself a few minutes after anything lands on `main` (`.github/workflows/web.yml`).
+
 ## Run it
 
 ```bash

@@ -101,7 +101,7 @@ export default function SignIn() {
       {step === 'code' ? (
         <FadeIn key="code" style={s.step}>
           <Text style={s.title}>Check your email</Text>
-          <Text style={s.body}>{`We sent an email to ${email.trim()}. Open it on this ${Platform.OS === 'web' ? 'computer' : 'phone'} and tap "Sign in". You land back here, signed in.`}</Text>
+          <Text style={s.body}>{`We sent an email to ${email.trim()}. Open it on this ${Platform.OS === 'web' ? 'device' : 'phone'} and tap "Sign in". You land back here, signed in.`}</Text>
           <Text style={s.link} onPress={() => run(() => sendCode(email))}>Send a new email</Text>
           {!showCode ? <Text style={s.link} onPress={() => setShowCode(true)}>Got a code instead?</Text> : null}
         </FadeIn>
