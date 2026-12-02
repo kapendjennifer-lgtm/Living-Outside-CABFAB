@@ -11,7 +11,7 @@ import { haptic } from '../lib/feedback';
 import { useStore } from '../lib/store';
 import { colors, fonts, type } from '../theme';
 
-type Step = 'email' | 'code' | 'profile';
+type Step = 'email' | 'code' | 'password' | 'profile';
 
 function Field({ label, ...props }: TextInputProps & { label: string }) {
   return (
@@ -23,7 +23,8 @@ function Field({ label, ...props }: TextInputProps & { label: string }) {
 }
 
 export default function SignIn() {
-  const { signedIn, needsProfile, account, sendCode, verifyCode, saveProfile, linkError } = useStore();
+  const { signedIn, needsProfile, account, sendCode, verifyCode, signInWithPassword, saveProfile, linkError } = useStore();
+  const [password, setPassword] = useState('');
   const [showCode, setShowCode] = useState(false);
   const [step, setStep] = useState<Step>(signedIn ? 'profile' : 'email');
   const [email, setEmail] = useState('');
@@ -59,6 +60,8 @@ export default function SignIn() {
   const footer =
     step === 'email' ? (
       <Button variant="yellow" label={busy ? 'Sending…' : 'Email me a sign in link'} onPress={() => validEmail && !busy && run(() => sendCode(email), 'code')} />
+    ) : step === 'password' ? (
+      <Button variant="yellow" label={busy ? 'Checking…' : 'Sign in'} onPress={() => validEmail && password && !busy && run(() => signInWithPassword(email, password))} />
     ) : step === 'code' ? (
       showCode ? (
         <Button variant="yellow" label={busy ? 'Checking…' : 'Sign in'} onPress={() => code.trim().length >= 6 && !busy && run(() => verifyCode(email, code))} />
@@ -73,7 +76,7 @@ export default function SignIn() {
 
   return (
     <Screen dark scroll footer={footer} style={{ gap: 20 }}>
-      {step === 'code' ? <TopLink dark label="Other email" onPress={() => { setStep('email'); setCode(''); setError(null); }} /> : null}
+      {step === 'code' || step === 'password' ? <TopLink dark label="Back" onPress={() => { setStep('email'); setCode(''); setPassword(''); setError(null); }} /> : null}
       <View style={s.sun}>
         <Icon name="sun" size={72} color={colors.yellow} stroke={1.4} />
       </View>
@@ -94,6 +97,25 @@ export default function SignIn() {
             textContentType="emailAddress"
             returnKeyType="send"
             onSubmitEditing={() => validEmail && run(() => sendCode(email), 'code')}
+          />
+          <Text style={s.link} onPress={() => { setError(null); setStep('password'); }}>Sign in with a password instead</Text>
+        </FadeIn>
+      ) : null}
+
+      {step === 'password' ? (
+        <FadeIn key="password" style={s.step}>
+          <Text style={s.title}>Sign in with a password</Text>
+          <Text style={s.body}>For test accounts made in Supabase.</Text>
+          <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@company.nl" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
+          <Field
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+            textContentType="password"
+            onSubmitEditing={() => validEmail && password && run(() => signInWithPassword(email, password))}
           />
         </FadeIn>
       ) : null}

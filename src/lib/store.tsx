@@ -62,6 +62,7 @@ type Api = State & {
   needsProfile: boolean; // signed in, but no name or company yet
   sendCode: (email: string) => Promise<string | null>; // returns an error sentence, or null when it worked
   verifyCode: (email: string, code: string) => Promise<string | null>;
+  signInWithPassword: (email: string, password: string) => Promise<string | null>; // testing, no email needed
   saveProfile: (name: string, companyCode?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   linkError: string | null; // the "Sign in" link from the email did not work
@@ -314,6 +315,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!supabase) return 'Supabase is not set up yet';
       const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
       if (error) return friendly(error);
+      await AsyncStorage.removeItem(KEY);
+      setState(initial);
+      await refresh();
+      setSignedIn(true);
+      return null;
+    },
+    // For testing without email: the account is made in Supabase (Authentication > Users > Add user).
+    signInWithPassword: async (email, password) => {
+      if (!supabase) return 'Supabase is not set up yet';
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (error) return /invalid login/i.test(error.message) ? 'That email and password do not match.' : friendly(error);
       await AsyncStorage.removeItem(KEY);
       setState(initial);
       await refresh();
