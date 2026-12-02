@@ -26,21 +26,21 @@ These are the steps to switch on real mode. You only do them once. Takes about 1
 
 Check it worked: **Table Editor** in the left menu should show `companies`, `profiles`, `sessions`, `statuses` and `vouchers`.
 
-## 3. Make the sign in email show a code
+## 3. Let the "Sign in" link come back to the app
 
-The app signs people in with a 6 digit code from an email, so nobody needs a password.
+People sign in by tapping the **Sign in** link in an email from Supabase (no password).
+Supabase only sends people back to addresses you allow:
 
-1. Left menu: **Authentication**, then **Emails** (under Notifications), tab **Templates**.
-2. Open **Magic link**. Replace the message body with:
+1. Left menu: **Authentication**, then **URL Configuration** (under Configuration).
+2. Under **Redirect URLs**, click **Add URL** and add these three, one at a time:
+   - `http://localhost:8081/**` (the app in your browser, when you press `w`)
+   - `exp://**` (the app in Expo Go on your phone)
+   - `outsideoffice://**` (the real installed app, later)
+3. Click **Save**.
 
-   ```html
-   <h2>Your Work Outside code</h2>
-   <p>Type this code in the app: <strong>{{ .Token }}</strong></p>
-   ```
+Open the email on the same device as the app: on your computer when you test in the browser, on your phone when you test in Expo Go.
 
-3. Save. Do the same for **Confirm signup** (new people get that one the first time).
-
-Good to know: Supabase's built in email only sends a few emails per hour, and only to people in your Supabase team. That's fine for testing with your own email. Before colleagues join, we connect a proper email service (like Resend). Ask Claude for help with that step.
+Good to know: Supabase's built in email only sends a few emails per hour, and only to people in your Supabase team. That's fine for testing with your own email. Before colleagues join, we connect a proper email service (like Resend). That also lets us change the email's text, and add a 6 digit code (the app already has a "Got a code instead?" box for that).
 
 ## 4. Copy two values into the app
 
@@ -60,7 +60,7 @@ Both values are safe inside the app. **Never** put the `secret` or `service_role
 ## 5. Try it
 
 1. Stop the app if it's running (Ctrl+C in the terminal), then `npx expo start` again. Expo reads `.env.local` at start.
-2. The app opens on **Sign in**. Type your email, then the code from the email.
+2. The app opens on **Sign in**. Type your email, then open the email and tap **Sign in**.
 3. Type your first name and your CabFab code. You land in onboarding, then home.
 4. In Supabase, **Table Editor > profiles** now shows you. Check in at a spot and **sessions** gets a row.
 
@@ -68,7 +68,7 @@ Both values are safe inside the app. **Never** put the `secret` or `service_role
 
 | What | Where it lives |
 | --- | --- |
-| Sign in (email code) | Supabase Auth, `src/app/sign-in.tsx` |
+| Sign in (email link, or code later) | Supabase Auth, `src/app/sign-in.tsx` |
 | Your name, company, settings | `profiles` table |
 | Check in / check out, points | `sessions` table. Points are counted on the server (`check_out` function), so nobody can fake points from a phone |
 | Coffee vouchers used | `vouchers` table (`use_voucher` function checks you really have 8 stamps) |
