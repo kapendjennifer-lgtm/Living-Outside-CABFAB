@@ -2,8 +2,8 @@
 
 The app runs in two modes:
 
-- **Sample mode**: no `.env.local` file. No sign in, everything is saved on the phone. Handy for trying screens.
-- **Real mode**: with `.env.local`. You sign in with your work email, and stamps, sessions, your status, who's out and the leaderboard all come from Supabase.
+- **Sample mode**: no Supabase values (no `.env` or `.env.local` file). No sign in, everything is saved on the phone. Handy for trying screens.
+- **Real mode**: with the values. Our project's are already in `.env`, so this is the default. You sign in with your work email, and stamps, sessions, your status, who's out and the leaderboard all come from Supabase.
 
 These are the steps to switch on real mode. You only do them once. Takes about 15 minutes.
 
