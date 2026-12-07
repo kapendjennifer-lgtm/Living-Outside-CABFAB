@@ -27,9 +27,7 @@ export type LogEntry = { activity: ActivityId; startedAt: number; endedAt: numbe
 export type StatusKind = 'open' | 'focusing' | 'away';
 export type Social = {
   status: { kind: StatusKind; where: string; until: string };
-  invited: string[]; // colleagues you sent an invite to today
-  joining: string | null; // colleague you're walking over to
-  coffeeWalk: 'invited' | 'going' | 'declined';
+  joining: string | null; // colleague you're walking over to (invites live in people.ts)
 };
 
 type State = {
@@ -48,9 +46,7 @@ export type Settings = { haptics: boolean; reminders: boolean; showOnMap: boolea
 
 const initialSocial: Social = {
   status: { kind: 'open', where: 'Table 1', until: '17:00' },
-  invited: [],
   joining: null,
-  coffeeWalk: 'invited',
 };
 const initial: State = { onboarded: false, active: null, earned: [], log: [], lastOutcome: null, vouchersUsed: [], social: initialSocial, settings: { haptics: true, reminders: true, showOnMap: true }, account: null };
 const KEY = 'outside-office/v3';

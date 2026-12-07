@@ -29,11 +29,14 @@ export function ChipGroup({ label, options, value, onChange }: { label: string; 
   );
 }
 
-export function Check({ name, on, onPress }: { name: string; on: boolean; onPress: () => void }) {
+export function Check({ name, sub, color, on, onPress }: { name: string; sub?: string; color?: string; on: boolean; onPress: () => void }) {
   return (
     <Pressy feel="select" onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.check, on && { backgroundColor: colors.sky }]}>
-      <Avatar letter={name[0]} />
-      <Text style={[s.title, { flex: 1 }]}>{name}</Text>
+      <Avatar letter={name[0]} color={color} />
+      <View style={{ flex: 1 }}>
+        <Text style={s.title}>{name}</Text>
+        {sub ? <Text style={s.sub}>{sub}</Text> : null}
+      </View>
       <View style={[s.box, on && s.boxOn]}>{on ? <Text style={s.tick}>✓</Text> : null}</View>
     </Pressy>
   );

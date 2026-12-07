@@ -89,3 +89,22 @@ The points rules live in two places that must match: `src/lib/rules.ts` (the pho
 
 - Plans and invites ("Plan something together", the coffee walk invite) still use sample people. That's the next step.
 - The testing buttons on the "All screens" page only change the phone, so use sample mode for those.
+
+## Update: real colleagues and invites (December 2026)
+
+The Who's out list, Plan something together and invites now use real people.
+This needs one more piece of database. Run it once:
+
+1. Supabase, left menu **SQL Editor**, then **New query**.
+2. Paste all of `supabase/migrations/20261207000000_people_and_invites.sql` and press **Run**.
+   You should see "Success. No rows returned".
+3. Check it worked: **Table Editor** now also shows `invitations`, and
+   **Database > Publications > supabase_realtime** lists `invitations`.
+
+What it adds:
+
+| What | How |
+| --- | --- |
+| Everyone who signed up, with status | `people()`: everyone in the building with a name, your own company first. Status is what they shared today, otherwise "Focusing" when checked in for deep work, "Open to join" for any other check in, else "Away". People who switch off "Show me" in Account stay hidden. |
+| Invites | `invitations` table. You only see invites you sent or got (row level security). Sending, answering and calling off go through `send_invite`, `answer_invite` and `cancel_plan`. |
+| Live | The app listens to `invitations` with Supabase Realtime, so an invite pops up on the other phone within a second. Status changes and check ins reach other phones through a small "people changed" broadcast, with a refresh every 30 seconds as a back up. |

@@ -1,12 +1,12 @@
-// The card on "You're joining Lena", "Justin invited you" and "See you at 15:00".
+// The card on "You're joining …", "… invited you" and "See you at 15:00".
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, type } from '../theme';
 import { Avatar } from './kit';
 
-export function EventCard({ letter, title, lines }: { letter: string; title: string; lines: string[] }) {
+export function EventCard({ letter, title, lines, color }: { letter: string; title: string; lines: string[]; color?: string }) {
   return (
     <View style={s.card}>
-      <Avatar letter={letter} size={52} />
+      <Avatar letter={letter} size={52} color={color} />
       <Text style={s.title}>{title}</Text>
       {lines.map((l) => (
         <Text key={l} style={s.line}>{l}</Text>

@@ -9,6 +9,7 @@ import { router, Stack, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LiveSocial } from '../components/LiveSocial';
 import { StoreProvider, useStore } from '../lib/store';
 
 function Gate() {
@@ -20,6 +21,15 @@ function Gate() {
     if (ready && mustSignIn && segments[0] !== 'sign-in') router.replace('/sign-in');
   }, [ready, mustSignIn, segments]);
   if (!ready) return null;
+  return (
+    <>
+      <Screens />
+      {online && signedIn && !needsProfile ? <LiveSocial /> : null}
+    </>
+  );
+}
+
+function Screens() {
   // Pushed screens slide in; tab screens swap instantly so the tab bar bubble can flow; celebrations rise from the bottom.
   return (
     <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', gestureEnabled: true }}>

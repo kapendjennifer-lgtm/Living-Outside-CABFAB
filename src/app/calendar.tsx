@@ -9,6 +9,8 @@ import { Icon } from '../components/Icons';
 import { Chip, Kicker, Label, Title } from '../components/kit';
 import { TabBar } from '../components/TabBar';
 import { Screen } from '../components/ui';
+import { PlanRow, plansFrom, whatArt } from '../components/People';
+import { planLine, useSocial, WHAT_LABEL } from '../lib/people';
 import { ACTIVITIES } from '../lib/rules';
 import { useStore } from '../lib/store';
 import { hhmm, short } from '../lib/time';
@@ -19,7 +21,10 @@ const DAY = 24 * 60 * 60000;
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Calendar() {
-  const { log, points, social } = useStore();
+  const { log, points } = useStore();
+  const { invites } = useSocial();
+  const waiting = invites.filter((i) => !i.mine && i.status === 'pending');
+  const plans = plansFrom(invites);
   const now = new Date();
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
   const [picked, setPicked] = useState((now.getDay() + 6) % 7);
@@ -54,25 +59,22 @@ export default function Calendar() {
       ) : null}
 
       <Label>Plans</Label>
-      <FadeIn delay={120}>
-        <Pressy style={s.plan} onPress={() => router.push('/social/invite')} accessibilityRole="button">
-          <Bubble kind="walk" size={44} ring={false} />
-          <View style={{ flex: 1 }}>
-            <Text style={s.planTitle}>Coffee walk with Justin</Text>
-            <Text style={s.small}>Today · 15:00 · 20 min</Text>
-          </View>
-          <Chip label={social.coffeeWalk === 'going' ? 'Going' : social.coffeeWalk === 'declined' ? 'Not going' : 'Invited'} color={social.coffeeWalk === 'going' ? colors.sky : colors.straw} />
-        </Pressy>
-      </FadeIn>
-      {social.invited.map((n) => (
-        <View key={n} style={s.plan}>
-          <Bubble kind="invite" size={44} ring={false} />
-          <View style={{ flex: 1 }}>
-            <Text style={s.planTitle}>{`Walk with ${n}`}</Text>
-            <Text style={s.small}>Today · 16:00</Text>
-          </View>
-          <Chip label="Invite sent" color={colors.pink} />
-        </View>
+      {waiting.map((i, n) => (
+        <FadeIn key={i.id} delay={120 + n * 60}>
+          <Pressy style={[s.plan, s.planNew]} onPress={() => router.push(`/social/invite?id=${i.id}`)} accessibilityRole="button">
+            <Bubble kind={whatArt(i.what)} size={44} ring={false} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.planTitle}>{i.what === 'join' ? `${i.from.name} is coming over` : `${WHAT_LABEL[i.what]} with ${i.from.name}`}</Text>
+              <Text style={s.small}>{planLine(i)}</Text>
+            </View>
+            <Chip label="Invited" color={colors.straw} />
+          </Pressy>
+        </FadeIn>
+      ))}
+      {plans.map((p, n) => (
+        <FadeIn key={p.plan} delay={160 + n * 60}>
+          <PlanRow p={p} />
+        </FadeIn>
       ))}
       <Pressy style={s.add} onPress={() => router.push('/social/plan')} accessibilityRole="button">
         <Icon name="calendar" size={20} />
@@ -102,6 +104,7 @@ const s = StyleSheet.create({
   dayName: { fontFamily: fonts.medium, fontSize: 11, color: colors.plum },
   dayNum: { fontFamily: fonts.bold, fontSize: 18, color: colors.plum },
   mark: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'transparent' },
+  planNew: { borderWidth: 2, borderColor: colors.plum, backgroundColor: colors.yellow },
   plan: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, borderRadius: 18, padding: 12 },
   planTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.plum },
   small: { ...type.small, fontSize: 13, color: colors.plum },
