@@ -5,20 +5,24 @@ import {
   SpaceGrotesk_700Bold,
   useFonts,
 } from '@expo-google-fonts/space-grotesk';
-import { router, Stack, useSegments } from 'expo-router';
+import { router, Stack, usePathname, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { rememberTap } from '../lib/pendingTap';
 import { StoreProvider, useStore } from '../lib/store';
 
 function Gate() {
   const { ready, online, signedIn, needsProfile } = useStore();
   const segments = useSegments();
+  const pathname = usePathname();
   // With Supabase on, every screen needs an account: send people to sign in first.
   const mustSignIn = online && (!signedIn || needsProfile);
   useEffect(() => {
-    if (ready && mustSignIn && segments[0] !== 'sign-in') router.replace('/sign-in');
-  }, [ready, mustSignIn, segments]);
+    if (!ready || !mustSignIn || segments[0] === 'sign-in') return;
+    if (segments[0] === 'tap') rememberTap(pathname); // finish this tap after sign in
+    router.replace('/sign-in');
+  }, [ready, mustSignIn, segments, pathname]);
   if (!ready) return null;
   // Pushed screens slide in; tab screens swap instantly so the tab bar bubble can flow; celebrations rise from the bottom.
   return (
