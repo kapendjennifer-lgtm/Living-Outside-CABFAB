@@ -22,7 +22,7 @@ Setting up Supabase from scratch: [docs/supabase-setup.md](docs/supabase-setup.m
 
 ## How a tap works
 
-Every touchpoint gives the phone a link: `outsideoffice://tap/<spot>` (later a web link on our own domain).
+Every touchpoint gives the phone a web link ending in `/tap/<spot>` (see [docs/nfc-touchpoints.md](docs/nfc-touchpoints.md) for the links and how to write stickers).
 The app opens on `src/app/tap/[spot].tsx`: first tap checks you in, the next one checks you out.
 So the touchpoint can be a plain NFC sticker today and custom hardware (Arduino + Adafruit NFC + lights) later, with no app change.
 Until tags are set up, pressing the rings on a "Tap to check in / out" screen simulates the tap.
