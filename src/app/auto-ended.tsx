@@ -26,7 +26,8 @@ export default function AutoEnded() {
   const credited = o.auto ? Math.min(o.minutes, AUTO_END_CREDIT_MIN) : o.minutes;
   const latest = o.endedAt;
   const times = Array.from({ length: 5 }, (_, i) => latest - (4 - i) * STEP).filter((t) => t > o.startedAt);
-  const confirm = () => router.replace(o.counted ? '/stamp' : `/note?reason=${o.reason}`);
+  // Confirming shows the "all fixed!" screen with the points you got.
+  const confirm = () => router.replace(o.counted ? '/fixed' : `/note?reason=${o.reason}`);
 
   return (
     <Screen
@@ -34,7 +35,7 @@ export default function AutoEnded() {
       style={{ gap: 14 }}
       footer={
         <>
-          <Button label={isMeeting ? 'Looks right' : 'Confirm'} onPress={confirm} />
+          <Button label="Looks right" onPress={confirm} />
           {!isMeeting ? <Button variant="outline" label="I left earlier" onPress={() => setPicker(true)} /> : null}
         </>
       }

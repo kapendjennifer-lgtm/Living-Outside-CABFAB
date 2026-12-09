@@ -46,6 +46,16 @@ export function StampsCard({ stamps, kinds }: { stamps: number; kinds?: Activity
       <Label style={{ textAlign: 'center' }}>Your stamps</Label>
       <Text style={s.stampsCount}>{onCard}/8</Text>
       <StampGrid count={stamps} kinds={kinds ?? DEMO} />
+      <View style={s.rewards}>
+        <View style={s.rewardRow}>
+          <Icon name="cup" size={18} color={colors.plum} />
+          <Text style={s.rewardText}><Text style={s.rewardBold}>4 stamps</Text> free coffee</Text>
+        </View>
+        <View style={s.rewardRow}>
+          <Icon name="cup" size={18} color={colors.plum} />
+          <Text style={s.rewardText}><Text style={s.rewardBold}>8 stamps</Text> a day of unlimited coffee</Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -118,6 +128,10 @@ const s = StyleSheet.create({
   },
   stamps: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.plum, borderRadius: 24, padding: 16, gap: 12 },
   stampsHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rewards: { borderTopWidth: 1, borderTopColor: 'rgba(105,22,65,0.15)', paddingTop: 10, gap: 4 },
+  rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rewardText: { fontFamily: fonts.regular, fontSize: 13, color: colors.plum },
+  rewardBold: { fontFamily: fonts.bold },
   stampsCount: { fontFamily: fonts.bold, fontSize: 18, color: colors.plum, textAlign: 'center', marginTop: -8 },
   day: { backgroundColor: colors.cream, borderRadius: 24, padding: 20, gap: 10 },
   dayTotal: { fontFamily: fonts.bold, fontSize: 40, letterSpacing: -1, color: colors.plum },

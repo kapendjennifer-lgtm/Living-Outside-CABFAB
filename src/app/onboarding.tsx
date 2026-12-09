@@ -1,10 +1,11 @@
-// First launch: the 11 onboarding screens from "01 · Onboarding" on plum,
+// First launch: the 12 onboarding screens from "01 · Onboarding" on plum,
 // with a yellow round "next" button and a Skip link.
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { DayOverview, RuleList, StampsCard } from '../components/Cards';
+import { RuleList, StampsCard } from '../components/Cards';
+import { ArtIcon } from '../components/ActivityArt';
 import { FadeIn } from '../components/anim';
 import { PointsCarousel } from '../components/PointsCarousel';
 import { Icon } from '../components/Icons';
@@ -14,10 +15,9 @@ import { TapTarget } from '../components/TapTarget';
 import { Button, Screen } from '../components/ui';
 import { ONBOARDING_RULES } from '../lib/rulesCopy';
 import { useStore } from '../lib/store';
-import { EXAMPLE_DAY } from '../lib/today';
 import { colors, fonts, type } from '../theme';
 
-type Step = { n?: string; title: string; body?: string; visual?: ReactNode; chip?: boolean };
+type Step = { n?: string; title: ReactNode; body?: string; visual?: ReactNode; chip?: boolean };
 
 function MiniSession({ time, extra }: { time: string; extra?: string }) {
   return (
@@ -51,6 +51,74 @@ function Touchpoint() {
   );
 }
 
+// Words in a title that should stand out in yellow.
+const Hi = ({ children }: { children: ReactNode }) => <Text style={{ color: colors.yellow }}>{children}</Text>;
+
+// 08: the reward, a big yellow coffee cup.
+function RewardCup() {
+  return (
+    <View style={s.cupWrap}>
+      <View style={s.cup}>
+        <ArtIcon art="cup" size={120} color={colors.orange} />
+      </View>
+    </View>
+  );
+}
+
+// 09: Day / Week / Month switch with a bar chart of time outside (example data).
+type Range = 'day' | 'week' | 'month';
+const OVERVIEW: Record<Range, { label: string; total: string; delta: string; bars: { k: string; v: number; c: string }[] }> = {
+  day: {
+    label: 'Today · Thu 27 Nov', total: '2h 00m', delta: '30m more than yesterday',
+    bars: [['9', 0], ['10', 0.5], ['11', 1], ['12', 0.35], ['13', 0], ['14', 0.6], ['15', 0.2]].map(([k, v], i) => ({ k: k as string, v: v as number, c: [colors.marigold, colors.plum, colors.cobalt][i % 3] })),
+  },
+  week: {
+    label: 'This week · 23 to 29 Nov', total: '4h 45m', delta: '1h 15m more than last week',
+    bars: [
+      { k: 'M', v: 0.5, c: colors.marigold }, { k: 'T', v: 0, c: colors.marigold }, { k: 'W', v: 1, c: colors.marigold },
+      { k: 'T', v: 0.62, c: colors.plum }, { k: 'F', v: 0.25, c: colors.cobalt }, { k: 'S', v: 0, c: colors.plum }, { k: 'S', v: 0, c: colors.plum },
+    ],
+  },
+  month: {
+    label: 'November', total: '16h 30m', delta: '3h more than October',
+    bars: [{ k: 'W1', v: 0.55, c: colors.marigold }, { k: 'W2', v: 0.8, c: colors.plum }, { k: 'W3', v: 0.4, c: colors.cobalt }, { k: 'W4', v: 1, c: colors.marigold }],
+  },
+};
+
+function Overview() {
+  const [range, setRange] = useState<Range>('week');
+  const d = OVERVIEW[range];
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={s.toggle}>
+        {(['day', 'week', 'month'] as Range[]).map((r) => {
+          const on = r === range;
+          return (
+            <Pressy key={r} feel="select" accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setRange(r)} style={[s.toggleItem, on && s.toggleOn]}>
+              <Text style={[s.toggleText, on && { color: colors.cream }]}>{r[0].toUpperCase() + r.slice(1)}</Text>
+            </Pressy>
+          );
+        })}
+      </View>
+      <View style={s.chart}>
+        <Label>{d.label}</Label>
+        <Text style={s.chartTotal}>{d.total}</Text>
+        <Text style={s.miniSub}>{d.delta}</Text>
+        <View style={s.bars}>
+          {d.bars.map((b, i) => (
+            <View key={i} style={s.barCol}>
+              <View style={s.barTrack}>
+                <View style={[s.barFill, { height: `${b.v * 100}%`, backgroundColor: b.c }]} />
+              </View>
+              <Text style={s.barLabel}>{b.k}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 const STEPS: Step[] = [
   { title: 'Make the most of the Outside Office with STAMPS!' },
   { n: '01', title: 'Collect points for different activities', body: 'Work, meet, walk or take a break outside. It all counts!', chip: true },
@@ -62,11 +130,29 @@ const STEPS: Step[] = [
   { n: '02', title: 'Tap your phone on the check-in point outside', body: "You'll find the check-in points on the tables outside.", visual: <TapTarget scale={0.8} />, chip: true },
   { n: 'P.S.', title: "Here's what the check-in points look like", visual: <Touchpoint />, chip: true },
   { n: '03', title: 'Your session starts right away!', visual: <MiniSession time="00:01" />, chip: true },
-  { n: '04', title: 'Earn points every 30 minutes outside', visual: <MiniSession time="00:42:18" extra="+10 pts at 1 hour" />, chip: true },
+  { n: '04', title: 'Each activity earns its own points', visual: <MiniSession time="00:42:18" extra="Deep work · +10 pts / 30 min" />, chip: true },
   { n: '05', title: 'Done? Check out the same way', body: 'Tap your phone at the check-in point again. Your points go straight to your card.', visual: <TapTarget mode="out" scale={0.8} /> },
   { n: '06', title: 'Get closer to a new stamp every time you go outside!', visual: <PointsCarousel points={30} /> },
   { n: '07', title: 'Fill all 8 stamps to claim your reward!', visual: <StampsCard stamps={5} /> },
-  { n: '08', title: 'Your day at a glance', body: 'At the end of each workday, see how much time you spent outside.', visual: <DayOverview {...EXAMPLE_DAY} /> },
+  {
+    n: '08',
+    title: (
+      <>
+        Get a free coffee at 4 stamps and <Hi>one day</Hi> of <Hi>unlimited coffee</Hi> for 8 stamps
+      </>
+    ),
+    visual: <RewardCup />,
+  },
+  {
+    n: '09',
+    title: (
+      <>
+        See your <Hi>day, week</Hi> and <Hi>month</Hi> overview
+      </>
+    ),
+    body: 'At the end of each workday, see how much time you spent outside.',
+    visual: <Overview />,
+  },
 ];
 
 export default function Onboarding() {
@@ -144,5 +230,18 @@ const s = StyleSheet.create({
   mini: { backgroundColor: colors.cream, borderRadius: 24, padding: 20, gap: 6 },
   miniTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.plum },
   miniSub: { ...type.small, color: colors.plum },
+  cupWrap: { alignItems: 'center', paddingVertical: 24 },
+  cup: { width: 200, height: 200, borderRadius: 100, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  toggle: { flexDirection: 'row', backgroundColor: colors.cream, borderRadius: 999, padding: 4 },
+  toggleItem: { flex: 1, borderRadius: 999, paddingVertical: 8, alignItems: 'center' },
+  toggleOn: { backgroundColor: colors.plum },
+  toggleText: { fontFamily: fonts.medium, fontSize: 14, color: colors.plum },
+  chart: { backgroundColor: colors.sky, borderRadius: 24, padding: 20, gap: 4 },
+  chartTotal: { fontFamily: fonts.bold, fontSize: 44, letterSpacing: -1.3, color: colors.plum },
+  bars: { flexDirection: 'row', gap: 8, marginTop: 12, height: 120 },
+  barCol: { flex: 1, alignItems: 'center', gap: 6 },
+  barTrack: { flex: 1, width: '100%', backgroundColor: colors.cream, borderRadius: 8, overflow: 'hidden', justifyContent: 'flex-end' },
+  barFill: { width: '100%' },
+  barLabel: { fontFamily: fonts.medium, fontSize: 11, color: colors.plum },
   miniTime: { fontFamily: fonts.bold, fontSize: 48, letterSpacing: -1.4, color: colors.plum },
 });

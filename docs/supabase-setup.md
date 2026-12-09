@@ -20,6 +20,7 @@ These are the steps to switch on real mode. You only do them once. Takes about 1
 1. In the left menu, open **SQL Editor**, then **New query**.
 2. Open the file `supabase/migrations/20261130000000_outside_office.sql` from this repo, copy all of it, and paste it in.
 3. Press **Run**. You should see "Success. No rows returned".
+   Do the same for every later file in `supabase/migrations/`, in date order (for example `20261209000000_two_rewards_per_card.sql`, which adds the free coffee at 4 stamps).
 4. Make another **New query**, paste `supabase/seed.sql`, and change the company names and codes to the real companies in the building first. Press **Run**.
    - `join_code` is the CabFab code people type once to join their company.
    - `email_domain` is optional. Put e.g. `fabrikstudio.nl` and anyone signing in with that email joins that company automatically.
@@ -78,7 +79,7 @@ Both values are safe inside the app. **Never** put the `secret` or `service_role
 | Sign in (email link, or code later) | Supabase Auth, `src/app/sign-in.tsx` |
 | Your name, company, settings | `profiles` table |
 | Check in / check out, points | `sessions` table. Points are counted on the server (`check_out` function), so nobody can fake points from a phone |
-| Coffee vouchers used | `vouchers` table (`use_voucher` function checks you really have 8 stamps) |
+| Rewards used (free coffee at 4 stamps, unlimited coffee day at 8) | `vouchers` table (`use_voucher` function checks you really earned it) |
 | Your status (open to join, focusing, away) | `statuses` table |
 | Who's out | `who_is_out` function: colleagues from your company, first names only |
 | Leaderboard | `weekly_leaderboard` function: stamps per person this week, companies with 3+ people |

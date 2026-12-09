@@ -8,7 +8,7 @@ import { Icon } from '../components/Icons';
 import { IconDisc, Kicker, Title } from '../components/kit';
 import { PointsCarousel } from '../components/PointsCarousel';
 import { TabBar } from '../components/TabBar';
-import { Button, Screen } from '../components/ui';
+import { Screen } from '../components/ui';
 import { COPY } from '../lib/copy';
 import { POINTS_PER_STAMP } from '../lib/rules';
 import { useStore } from '../lib/store';
@@ -16,7 +16,7 @@ import { today } from '../lib/today';
 import { colors, fonts, type } from '../theme';
 
 export default function Home() {
-  const { name, points, stamps, stampKinds, active, log, vouchersReady, loadDemo, reset, online } = useStore();
+  const { name, points, stamps, stampKinds, active, log, vouchersReady, nextVoucher, loadDemo, reset, online } = useStore();
   const day = today(log, points);
 
   return (
@@ -45,7 +45,7 @@ export default function Home() {
         <FadeIn delay={60}>
           <Pressy style={s.voucher} onPress={() => router.push('/voucher')} accessibilityRole="button">
             <Bubble kind="break" size={44} ring={false} />
-            <Text style={s.voucherText}>Your coffee voucher is ready</Text>
+            <Text style={s.voucherText}>{nextVoucher === 'unlimited_day' ? 'Your unlimited coffee day is ready' : 'Your free coffee is ready'}</Text>
             <Icon name="arrow" />
           </Pressy>
         </FadeIn>
@@ -59,7 +59,10 @@ export default function Home() {
       </FadeIn>
       {!active ? (
         <FadeIn delay={240}>
-          <Button label="Tap to check in" onPress={() => router.push('/checkin')} />
+          <Pressy style={s.checkin} onPress={() => router.push('/checkin')} accessibilityRole="button" accessibilityLabel="Check in outside">
+            <Text style={s.checkinText}>Check in outside</Text>
+            <Icon name="arrow" size={18} color={colors.plum} stroke={2} />
+          </Pressy>
         </FadeIn>
       ) : null}
       <FadeIn delay={300}>
@@ -81,6 +84,8 @@ const s = StyleSheet.create({
   liveText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: colors.cream },
   voucher: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.yellow, borderRadius: 20, padding: 12 },
   voucherText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: colors.plum },
+  checkin: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, borderWidth: 1.5, borderColor: colors.plum, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12 },
+  checkinText: { fontFamily: fonts.medium, fontSize: 15, color: colors.plum },
   devRow: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 4 },
   dev: { ...type.label, color: colors.plumSoft },
 });

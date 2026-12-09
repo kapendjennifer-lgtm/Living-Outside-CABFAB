@@ -8,6 +8,7 @@ import { Icon } from '../components/Icons';
 import { Label, TopLink } from '../components/kit';
 import { Button, Screen } from '../components/ui';
 import { haptic } from '../lib/feedback';
+import { takeTap } from '../lib/pendingTap';
 import { useStore } from '../lib/store';
 import { colors, fonts, type } from '../theme';
 
@@ -36,7 +37,8 @@ export default function SignIn() {
 
   // All set (or came back here by accident): carry on into the app.
   useEffect(() => {
-    if (signedIn && !needsProfile) router.replace('/');
+    // A touchpoint tap brought them here: finish it (check in) instead of going home.
+    if (signedIn && !needsProfile) router.replace((takeTap() ?? '/') as never);
     else if (signedIn) setStep('profile');
   }, [signedIn, needsProfile]);
 
