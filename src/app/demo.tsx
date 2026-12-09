@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Kicker, Label, Title, TopLink } from '../components/kit';
 import { Button, Screen } from '../components/ui';
 import type { ActivityId } from '../lib/rules';
+import { answerInvite, resetDemoInvite } from '../lib/people';
 import { useStore } from '../lib/store';
 import { colors, type } from '../theme';
 
@@ -32,9 +33,8 @@ export default function Demo() {
       { label: 'Join confirmed', go: to('/social/join') },
       { label: 'My status', go: to('/social/status') },
       { label: 'Plan together', go: to('/social/plan') },
-      { label: 'Invite sent', go: () => { st.setSocial({ invited: ['Mara'] }); setTimeout(() => router.push('/social'), 0); } },
-      { label: 'Invite received', go: () => { st.setSocial({ coffeeWalk: 'invited' }); router.push('/social/invite'); } },
-      { label: 'Coffee walk confirmed', go: to('/social/going') },
+      { label: 'Invite received', go: () => { resetDemoInvite(); router.push('/social/invite?id=demo-invite'); } },
+      { label: 'Coffee walk confirmed', go: () => { resetDemoInvite(); answerInvite('demo-invite', true); router.push('/social/going?plan=demo-plan'); } },
     ]],
     ['Leaderboard', [
       { label: 'Leaderboard', go: to('/leaderboard') },

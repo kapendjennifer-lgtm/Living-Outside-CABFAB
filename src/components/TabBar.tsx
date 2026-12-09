@@ -7,9 +7,11 @@
 // flows from there.
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '../lib/feedback';
-import { colors } from '../theme';
+import { usePendingInvites } from '../lib/people';
+import { colors, fonts } from '../theme';
 import { Icon, type IconName } from './Icons';
 
 export type Tab = 'home' | 'calendar' | 'trophy' | 'account';
@@ -26,8 +28,18 @@ const BUBBLE = 48;
 const PAD = 8;
 let lastIndex = 0; // survives the remount when the next tab screen opens
 
+// Where the bar sits. The screen footer already adds the phone's safe area (the home
+// indicator strip, 34 pt on Face ID iPhones) plus 16 pt, which put the bar about 50 pt
+// up. iOS's own floating tab bars sit about 20 pt from the bottom edge, so the bar
+// pulls itself down to that, and keeps 12 pt on phones with a home button.
+const FOOTER_PAD = 16; // Screen's footer paddingBottom, space(4)
+const gapBelow = (inset: number) => (inset > 0 ? Math.max(inset - 14, 12) : 12);
+
 export function TabBar({ active }: { active: Tab }) {
   const index = TABS.findIndex((t) => t.id === active);
+  const insets = useSafeAreaInsets();
+  const pull = FOOTER_PAD + insets.bottom - gapBelow(insets.bottom);
+  const waiting = usePendingInvites().length;
   const [w, setW] = useState(0);
   const slot = w ? (w - PAD * 2) / TABS.length : 0;
   const center = (i: number) => PAD + slot * i + slot / 2;
@@ -84,7 +96,7 @@ export function TabBar({ active }: { active: Tab }) {
   };
 
   return (
-    <View style={s.bar} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
+    <View style={[s.bar, { marginBottom: -pull }]} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
       {w ? (
         <>
           <Animated.View
@@ -100,7 +112,7 @@ export function TabBar({ active }: { active: Tab }) {
           <Pressable
             key={t.id}
             accessibilityRole="tab"
-            accessibilityLabel={t.label}
+            accessibilityLabel={t.id === 'trophy' && waiting ? `${t.label}, ${waiting} new invite${waiting > 1 ? 's' : ''}` : t.label}
             accessibilityState={{ selected: on }}
             onPress={() => go(i)}
             style={s.item}
@@ -108,6 +120,11 @@ export function TabBar({ active }: { active: Tab }) {
             <Animated.View style={on ? { transform: [{ scale: iconPop }] } : null}>
               <Icon name={t.icon} size={24} color={on ? colors.plum : colors.cream} />
             </Animated.View>
+            {t.id === 'trophy' && waiting > 0 ? (
+              <View style={s.badge} pointerEvents="none">
+                <Text style={s.badgeText}>{waiting > 9 ? '9+' : waiting}</Text>
+              </View>
+            ) : null}
           </Pressable>
         );
       })}
@@ -120,4 +137,6 @@ const s = StyleSheet.create({
   item: { flex: 1, height: BAR_H, alignItems: 'center', justifyContent: 'center' },
   bubble: { position: 'absolute', backgroundColor: colors.yellow, borderRadius: BUBBLE / 2 },
   drop: { position: 'absolute', backgroundColor: colors.yellow },
+  badge: { position: 'absolute', top: 10, left: '50%', marginLeft: 6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.plum, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: fonts.bold, fontSize: 10, color: colors.white, lineHeight: 12 },
 });
