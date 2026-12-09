@@ -14,7 +14,7 @@ export type RemoteData = {
   settings: { haptics: boolean; reminders: boolean; showOnMap: boolean };
   active: RemoteSession | null;
   earned: Earned[];
-  log: { activity: ActivityId; startedAt: number; endedAt: number; points: number }[];
+  log: { id: string; activity: ActivityId; startedAt: number; endedAt: number; points: number; auto: boolean }[];
   vouchersUsed: number[];
   status: { kind: 'open' | 'focusing' | 'away'; where: string; until: string } | null;
 };
@@ -59,7 +59,7 @@ export async function loadAll(): Promise<RemoteData | null> {
     earned: ended
       .filter((r) => r.counted)
       .map((r) => ({ activity: r.activity as ActivityId, at: ms(r.ended_at!), points: r.points, minutes: Math.floor((ms(r.ended_at!) - ms(r.started_at)) / 60000) })),
-    log: ended.map((r) => ({ activity: r.activity as ActivityId, startedAt: ms(r.started_at), endedAt: ms(r.ended_at!), points: r.counted ? r.points : 0 })),
+    log: ended.map((r) => ({ id: r.id, activity: r.activity as ActivityId, startedAt: ms(r.started_at), endedAt: ms(r.ended_at!), points: r.counted ? r.points : 0, auto: r.auto })),
     vouchersUsed: (vouchers.data ?? []).map((v: { used_at: string }) => ms(v.used_at)),
     status: status.data ? { kind: status.data.kind, where: status.data.place, until: status.data.until } : null,
   };

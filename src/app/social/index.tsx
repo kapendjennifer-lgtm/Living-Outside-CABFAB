@@ -1,5 +1,6 @@
-// Who's out in the sunshine: invites waiting for you, your plans, who is outside
-// right now, everyone else in the building, and your own status. All live.
+// My network, "Who's out in the sunshine?": who is outside right now (join them, plan a
+// walk after their focus time, or say "I'm in" to their plan), everyone else in the
+// building, and your own status. Invites and plans have their own tab. All live.
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { FadeIn, Pop, Pressy } from '../../components/anim';
@@ -7,10 +8,11 @@ import { NetworkSwitch } from '../../components/Segmented';
 import { SunCloud } from '../../components/SunCloud';
 import { Icon } from '../../components/Icons';
 import { Avatar, Chip, Label, Title } from '../../components/kit';
-import { InviteCard, KIND_CHIP, PersonAvatar, PlanRow, plansFrom } from '../../components/People';
+import { KIND_CHIP, PersonAvatar } from '../../components/People';
 import { TabBar } from '../../components/TabBar';
 import { Button, Screen } from '../../components/ui';
-import { STATUS_LABEL, useSocial, type Person } from '../../lib/people';
+import { haptic } from '../../lib/feedback';
+import { answerInvite, planLine, STATUS_LABEL, useSocial, type Invite, type Person } from '../../lib/people';
 import { useStore } from '../../lib/store';
 import { colors, fonts, type } from '../../theme';
 
@@ -20,10 +22,14 @@ export default function WhosOut() {
   const st = social.status;
 
   const waiting = invites.filter((i) => !i.mine && i.status === 'pending');
-  const plans = plansFrom(invites);
+  // A colleague who invited you to something: their card shows the plan and "I'm in".
+  const planned = new Map<string, Invite>();
+  waiting.filter((i) => i.what !== 'join').forEach((i) => planned.has(i.from.id) || planned.set(i.from.id, i));
   const invitedToday = new Set(invites.filter((i) => i.mine && i.status === 'pending').map((i) => i.to.id));
-  const out = people.filter((p) => p.outside || p.kind !== 'away');
-  const rest = people.filter((p) => !(p.outside || p.kind !== 'away'));
+  const isOut = (p: Person) => p.outside || p.kind !== 'away' || planned.has(p.id);
+  const out = people.filter(isOut);
+  const rest = people.filter((p) => !isOut(p));
+  const joins = waiting.filter((i) => i.what === 'join');
 
   const act = (p: Person) => {
     if (p.kind === 'open' && p.outside) router.push(`/social/join?id=${p.id}`);
@@ -32,7 +38,7 @@ export default function WhosOut() {
   const actLabel = (p: Person) => (p.kind === 'open' && p.outside ? `Join ${p.name}` : p.kind === 'focusing' ? 'Plan a walk after' : `Invite ${p.name}`);
 
   return (
-    <Screen scroll footer={<TabBar active="trophy" />} style={{ gap: 14 }}>
+    <Screen scroll footer={<TabBar active="people" />} style={{ gap: 14 }}>
       <FadeIn style={s.head}>
         <View style={{ flex: 1 }}>
           <Title>Who's out in the sunshine?</Title>
@@ -41,19 +47,19 @@ export default function WhosOut() {
       </FadeIn>
       <View style={s.switchRow}>
         <NetworkSwitch active="network" />
-        <Chip label={`${Math.max(streak, 3)} day streak`} color={colors.yellow} />
+        <Pop delay={200} rotate={4}>
+          <Chip label={streak ? `${streak} day streak` : 'Start a streak'} color={colors.yellow} />
+        </Pop>
       </View>
 
-      {waiting.length ? <Label>{waiting.length === 1 ? 'For you' : `For you · ${waiting.length}`}</Label> : null}
-      {waiting.map((i, n) => (
-        <InviteCard key={i.id} invite={i} delay={60 + n * 90} />
-      ))}
-
-      {plans.length ? <Label>Your plans today</Label> : null}
-      {plans.map((p, n) => (
-        <FadeIn key={p.plan} delay={80 + n * 60}>
-          <PlanRow p={p} />
-        </FadeIn>
+      {joins.map((i) => (
+        <Pop key={i.id} delay={80} style={s.joinNote}>
+          <PersonAvatar name={i.from.name} size={36} live />
+          <Text style={[s.statusText, { flex: 1 }]}>{`${i.from.name} is on the way to join you`}</Text>
+          <Pressy style={s.invite} onPress={() => { haptic.success(); answerInvite(i.id, true); }} accessibilityRole="button">
+            <Text style={s.inviteText}>Nice!</Text>
+          </Pressy>
+        </Pop>
       ))}
 
       <Label>{loading ? 'Outside now' : `Outside now · ${out.length}`}</Label>
@@ -63,20 +69,37 @@ export default function WhosOut() {
           <Text style={s.line}>Be the first today. Tap in at a table or share your status, and colleagues see you here.</Text>
         </FadeIn>
       ) : null}
-      {out.map((c, idx) => (
-        <FadeIn key={c.id} delay={80 + idx * 70} style={s.card}>
-          <View style={s.row}>
-            <PersonAvatar name={c.name} live={c.outside} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.name}>{c.name}</Text>
-              <Text style={s.line}>{c.line}</Text>
-              {!c.sameCompany && c.company ? <Text style={s.company}>{c.company}</Text> : null}
+      {out.map((c, idx) => {
+        const plan = planned.get(c.id);
+        return (
+          <FadeIn key={c.id} delay={80 + idx * 70} style={s.card}>
+            <View style={s.row}>
+              <PersonAvatar name={c.name} live={c.outside} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.name}>{c.name}</Text>
+                <Text style={s.line}>{plan ? planLine(plan) + (plan.going.length ? ` · ${plan.going.length} going` : '') : c.line}</Text>
+                {!c.sameCompany && c.company ? <Text style={s.company}>{c.company}</Text> : null}
+              </View>
+              <Chip label={plan ? 'Planned' : STATUS_LABEL[c.kind]} color={plan ? colors.pink : KIND_CHIP[c.kind]} />
             </View>
-            <Chip label={STATUS_LABEL[c.kind]} color={KIND_CHIP[c.kind]} />
-          </View>
-          {invitedToday.has(c.id) ? <Sent /> : <Button small variant={c.kind === 'focusing' ? 'outline' : 'solid'} label={actLabel(c)} onPress={() => act(c)} />}
-        </FadeIn>
-      ))}
+            {plan ? (
+              <Button
+                small
+                label="I'm in"
+                onPress={() => {
+                  haptic.success();
+                  answerInvite(plan.id, true);
+                  router.push(`/social/going?plan=${plan.plan}`);
+                }}
+              />
+            ) : invitedToday.has(c.id) ? (
+              <Sent />
+            ) : (
+              <Button small variant={c.kind === 'focusing' ? 'outline' : 'solid'} label={actLabel(c)} onPress={() => act(c)} />
+            )}
+          </FadeIn>
+        );
+      })}
 
       {rest.length ? <Label>{`In the building · ${rest.length}`}</Label> : null}
       {rest.map((c, idx) => (
@@ -139,6 +162,7 @@ const s = StyleSheet.create({
   slimName: { fontFamily: fonts.medium, fontSize: 16, color: colors.plum },
   invite: { borderWidth: 1.5, borderColor: colors.plum, borderRadius: 999, paddingHorizontal: 14, height: 34, justifyContent: 'center' },
   inviteText: { fontFamily: fonts.medium, fontSize: 14, color: colors.plum },
+  joinNote: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.yellow, borderRadius: 20, padding: 12, borderWidth: 2, borderColor: colors.plum },
   status: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.sky, borderRadius: 20, padding: 14 },
   statusText: { fontFamily: fonts.medium, fontSize: 15, color: colors.plum },
 });

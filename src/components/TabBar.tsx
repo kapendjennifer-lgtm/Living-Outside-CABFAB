@@ -1,4 +1,6 @@
-// Bottom pill tab bar from the newest Home: Home (sprout), Calendar, Leaderboard (trophy), Account.
+// Bottom pill tab bar (v1.2 designs): Home (sprout), My network + Leaderboard (people),
+// Invites (chat bubble) and Overview (bar chart). Your profile is the round button at the
+// top right of Home, not a tab.
 //
 // The yellow bubble is liquid: when you switch tabs its leading edge springs ahead and the
 // trailing edge catches up a moment later, so the bubble stretches into a capsule, flows to
@@ -14,13 +16,13 @@ import { usePendingInvites } from '../lib/people';
 import { colors, fonts } from '../theme';
 import { Icon, type IconName } from './Icons';
 
-export type Tab = 'home' | 'calendar' | 'trophy' | 'account';
+export type Tab = 'home' | 'people' | 'messages' | 'overview';
 
 const TABS: { id: Tab; icon: IconName; href: string; label: string }[] = [
   { id: 'home', icon: 'sprout', href: '/home', label: 'Home' },
-  { id: 'calendar', icon: 'calendar', href: '/calendar', label: 'Calendar' },
-  { id: 'trophy', icon: 'trophy', href: '/social', label: "Who's out and leaderboard" },
-  { id: 'account', icon: 'person', href: '/account', label: 'Account' },
+  { id: 'people', icon: 'group', href: '/social', label: 'My network and leaderboard' },
+  { id: 'messages', icon: 'chat', href: '/invites', label: 'Invites and plans' },
+  { id: 'overview', icon: 'chart', href: '/overview', label: 'Overview, time outside' },
 ];
 
 const BAR_H = 64;
@@ -112,7 +114,7 @@ export function TabBar({ active }: { active: Tab }) {
           <Pressable
             key={t.id}
             accessibilityRole="tab"
-            accessibilityLabel={t.id === 'trophy' && waiting ? `${t.label}, ${waiting} new invite${waiting > 1 ? 's' : ''}` : t.label}
+            accessibilityLabel={t.id === 'messages' && waiting ? `${t.label}, ${waiting} new invite${waiting > 1 ? 's' : ''}` : t.label}
             accessibilityState={{ selected: on }}
             onPress={() => go(i)}
             style={s.item}
@@ -120,7 +122,7 @@ export function TabBar({ active }: { active: Tab }) {
             <Animated.View style={on ? { transform: [{ scale: iconPop }] } : null}>
               <Icon name={t.icon} size={24} color={on ? colors.plum : colors.cream} />
             </Animated.View>
-            {t.id === 'trophy' && waiting > 0 ? (
+            {t.id === 'messages' && waiting > 0 ? (
               <View style={s.badge} pointerEvents="none">
                 <Text style={s.badgeText}>{waiting > 9 ? '9+' : waiting}</Text>
               </View>

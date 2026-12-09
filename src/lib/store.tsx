@@ -23,7 +23,8 @@ export type Finished = Outcome & {
   auto: boolean; // ended by the app because nobody tapped out
   newStamp: boolean;
 };
-export type LogEntry = { activity: ActivityId; startedAt: number; endedAt: number; points: number };
+// auto: the app ended it because nobody tapped out. id: the session in the database.
+export type LogEntry = { id?: string; activity: ActivityId; startedAt: number; endedAt: number; points: number; auto?: boolean };
 export type StatusKind = 'open' | 'focusing' | 'away';
 export type Social = {
   status: { kind: StatusKind; where: string; until: string };
@@ -40,6 +41,7 @@ type State = {
   social: Social;
   settings: Settings;
   account: Account | null; // who is signed in (Supabase only)
+  reviewed: number[]; // auto-ended sessions you said "Looks right" to (their startedAt)
 };
 export type Account = { email: string; name: string; company: string | null };
 export type Settings = { haptics: boolean; reminders: boolean; showOnMap: boolean };
@@ -48,7 +50,7 @@ const initialSocial: Social = {
   status: { kind: 'open', where: 'Table 1', until: '17:00' },
   joining: null,
 };
-const initial: State = { onboarded: false, active: null, earned: [], log: [], lastOutcome: null, vouchersUsed: [], social: initialSocial, settings: { haptics: true, reminders: true, showOnMap: true }, account: null };
+const initial: State = { onboarded: false, active: null, earned: [], log: [], lastOutcome: null, vouchersUsed: [], social: initialSocial, settings: { haptics: true, reminders: true, showOnMap: true }, account: null, reviewed: [] };
 const KEY = 'outside-office/v3';
 
 type Api = State & {
@@ -77,6 +79,8 @@ type Api = State & {
   tapAgain: () => void; // "Still outside?" tap keeps your table
   checkOut: (opts?: { at?: number; auto?: boolean }) => Finished | null;
   moveEndEarlier: (at: number) => void;
+  editEnd: (startedAt: number, at: number) => void; // move any finished session's end earlier (Overview)
+  markReviewed: (startedAt: number) => void; // "Looks right" on an auto-ended session
   useVoucher: () => void;
   setSocial: (patch: Partial<Social>) => void;
   devShiftStart: (minutes: number) => void; // testing aid: pretend the session started earlier
@@ -214,7 +218,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const raw = await AsyncStorage.getItem(KEY);
         if (raw) {
           const saved = JSON.parse(raw);
-          setState({ ...initial, ...saved, settings: { ...initial.settings, ...(saved.settings ?? {}) } });
+          setState({ ...initial, ...saved, reviewed: saved.reviewed ?? [], settings: { ...initial.settings, ...(saved.settings ?? {}) } });
         }
         if (supabase) {
           // Opened from the email's "Sign in" link?
@@ -395,7 +399,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         active: null,
         lastOutcome: r.outcome,
         earned: r.earned,
-        log: [...s.log, { activity: a.activity, startedAt: a.startedAt, endedAt: at, points: r.points }],
+        log: [...s.log, { id: a.id, activity: a.activity, startedAt: a.startedAt, endedAt: at, points: r.points, auto }],
       }));
       send(async () => {
         const { data, error } = await supabase!.rpc('check_out', { p_at: new Date(at).toISOString(), p_auto: auto });
@@ -414,7 +418,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const base = history.reduce((n, e) => n + e.points, 0);
         const fake: ActiveSession = { activity: last.activity, spot: last.spot, startedAt: last.startedAt, lastTapAt: last.startedAt };
         const r = finish(s, fake, at, false, history, base);
-        const log = s.log.map((l) => (l.startedAt === last.startedAt ? { ...l, endedAt: at, points: r.points } : l));
+        const log = s.log.map((l) => (l.startedAt === last.startedAt ? { ...l, endedAt: at, points: r.points, auto: false } : l));
         return { ...s, earned: r.earned, lastOutcome: { ...r.outcome, id: last.id }, log };
       });
       send(async () => {
@@ -426,6 +430,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         takeServerOutcome(data as SessionRow);
       });
     },
+    editEnd: (startedAt, at) => {
+      const entry = state.log.find((l) => l.startedAt === startedAt);
+      if (!entry || at >= entry.endedAt || at <= entry.startedAt) return;
+      if (state.lastOutcome?.startedAt === startedAt) return api.moveEndEarlier(at);
+      setState((s) => {
+        const l = s.log.find((x) => x.startedAt === startedAt);
+        if (!l) return s;
+        // Take the old result out, then score again with the earlier end time.
+        const history = s.earned.filter((e) => !(e.at === l.endedAt && e.activity === l.activity));
+        const base = history.reduce((n, e) => n + e.points, 0);
+        const fake: ActiveSession = { activity: l.activity, spot: '', startedAt: l.startedAt, lastTapAt: l.startedAt };
+        const r = finish(s, fake, at, false, history, base);
+        return {
+          ...s,
+          earned: r.earned.sort((a, b) => a.at - b.at),
+          log: s.log.map((x) => (x.startedAt === startedAt ? { ...x, endedAt: at, points: r.points, auto: false } : x)),
+        };
+      });
+      send(async () => {
+        if (!entry.id) return;
+        const { error } = await supabase!.rpc('move_end_earlier', { p_session: entry.id, p_at: new Date(at).toISOString() });
+        if (error) throw error;
+        await refresh();
+      });
+    },
+    markReviewed: (startedAt) => setState((s) => (s.reviewed.includes(startedAt) ? s : { ...s, reviewed: [...s.reviewed, startedAt] })),
     useVoucher: () => {
       setState((s) => ({ ...s, vouchersUsed: [...s.vouchersUsed, Date.now()] }));
       send(async () => {
@@ -478,7 +508,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const fake: ActiveSession = { activity, spot: Object.values(SPOTS).find((x) => x.activity === activity)!.id, startedAt: end - minutes * MIN, lastTapAt: end - minutes * MIN };
         const base = s.earned.reduce((n, e) => n + e.points, 0);
         const r = finish(s, fake, end, auto, s.earned, base);
-        return { ...s, active: null, earned: r.earned, lastOutcome: r.outcome, log: [...s.log, { activity, startedAt: fake.startedAt, endedAt: end, points: r.points }] };
+        return { ...s, active: null, earned: r.earned, lastOutcome: r.outcome, log: [...s.log, { activity, startedAt: fake.startedAt, endedAt: end, points: r.points, auto }] };
       }),
     startAgo: (activity, minutes) =>
       setState((s) => {
