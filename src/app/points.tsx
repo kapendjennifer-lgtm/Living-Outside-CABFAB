@@ -16,7 +16,7 @@ export default function HowPointsWork() {
       <Kicker dark>50 points = 1 stamp</Kicker>
       <Text style={s.title}>How points work</Text>
       {vouchersReady > 0 || vouchersUsed.length > 0 ? (
-        <Button variant="yellow" label={vouchersReady > 0 ? 'Show my coffee voucher' : 'See my used voucher'} onPress={() => router.push('/voucher')} />
+        <Button variant="yellow" label={vouchersReady > 0 ? 'Show my reward' : 'See my last reward'} onPress={() => router.push('/voucher')} />
       ) : null}
       <Label dark>How you earn</Label>
       <RuleList rows={HOW_POINTS_WORK} dark />

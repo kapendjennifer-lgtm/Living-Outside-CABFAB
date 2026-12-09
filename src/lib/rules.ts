@@ -34,6 +34,13 @@ export function nextReward(onCard: number) {
   const r = REWARDS.find((x) => x.at > onCard) ?? REWARDS[REWARDS.length - 1];
   return { name: r.name, left: Math.max(0, r.at - onCard) };
 }
+
+// Every card gives two rewards, in this order: a free coffee (4th stamp), then an
+// unlimited coffee day (8th stamp). Mirrors use_voucher() in Supabase.
+export type RewardKind = 'coffee' | 'unlimited_day';
+export const rewardsEarned = (stamps: number) =>
+  Math.floor(stamps / STAMPS_PER_VOUCHER) * 2 + (stamps % STAMPS_PER_VOUCHER >= REWARDS[0].at ? 1 : 0);
+export const rewardKind = (index: number): RewardKind => (index % 2 === 0 ? 'coffee' : 'unlimited_day');
 export const BLOCK_MIN = 30; // deep work earns per full 30 minutes
 export const WORK_DAILY_CAP = 40;
 export const MEETINGS_PER_DAY = 2;

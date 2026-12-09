@@ -16,7 +16,7 @@ import { today } from '../lib/today';
 import { colors, fonts, type } from '../theme';
 
 export default function Home() {
-  const { name, points, stamps, stampKinds, active, log, vouchersReady, loadDemo, reset, online } = useStore();
+  const { name, points, stamps, stampKinds, active, log, vouchersReady, nextVoucher, loadDemo, reset, online } = useStore();
   const day = today(log, points);
 
   return (
@@ -45,7 +45,7 @@ export default function Home() {
         <FadeIn delay={60}>
           <Pressy style={s.voucher} onPress={() => router.push('/voucher')} accessibilityRole="button">
             <Bubble kind="break" size={44} ring={false} />
-            <Text style={s.voucherText}>Your coffee voucher is ready</Text>
+            <Text style={s.voucherText}>{nextVoucher === 'unlimited_day' ? 'Your unlimited coffee day is ready' : 'Your free coffee is ready'}</Text>
             <Icon name="arrow" />
           </Pressy>
         </FadeIn>

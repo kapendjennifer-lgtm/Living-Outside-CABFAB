@@ -11,7 +11,7 @@ import { Chip, CloseButton, Kicker, Label } from './kit';
 import { StampDots } from './Stamps';
 import { Button, Screen } from './ui';
 import { COPY } from '../lib/copy';
-import { nextReward, POINTS_PER_STAMP, STAMPS_PER_VOUCHER } from '../lib/rules';
+import { nextReward, POINTS_PER_STAMP, REWARDS, STAMPS_PER_VOUCHER } from '../lib/rules';
 import { useStore } from '../lib/store';
 import { duration } from '../lib/time';
 import { colors, fonts, type } from '../theme';
@@ -25,7 +25,9 @@ export function PointsSummary({ fixed }: { fixed?: boolean }) {
   const next = nextReward(onCard);
   const full = onCard === STAMPS_PER_VOUCHER;
   const chips = o.activity === 'walk' || o.activity === 'break' ? [c.doneChip] : [c.spotTitle, c.doneChip];
-  const go = () => router.replace(full && o.newStamp ? '/voucher' : '/home');
+  // A new stamp that lands on the 4th or 8th circle unlocks a reward.
+  const reward = o.newStamp ? REWARDS.find((r) => r.at === onCard) : undefined;
+  const go = () => router.replace(reward ? '/voucher' : '/home');
 
   return (
     <Screen dark scroll style={{ justifyContent: 'space-between', gap: 16 }}>
@@ -76,11 +78,13 @@ export function PointsSummary({ fixed }: { fixed?: boolean }) {
             ? 'Good job fixing your session time.'
             : full
               ? 'Your card is full. Enjoy your day of unlimited coffee!'
-              : o.newStamp
+              : reward
+                ? 'Halfway there! Your free coffee is ready.'
+                : o.newStamp
                 ? `1 new stamp, ${next.left} more for a ${next.name}.`
                 : `${POINTS_PER_STAMP - (points % POINTS_PER_STAMP)} more points to your next stamp.`}
         </Text>
-        <Button label={full && o.newStamp ? 'Claim my coffee' : 'Done'} onPress={go} />
+        <Button label={reward ? (full ? 'Claim my unlimited day' : 'Claim my coffee') : 'Done'} onPress={go} />
       </FadeIn>
     </Screen>
   );
