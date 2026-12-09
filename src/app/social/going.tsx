@@ -45,9 +45,13 @@ export default function Going() {
               variant="outline"
               label={mine.length ? 'Call it off' : "Can't make it"}
               onPress={() => {
-                if (mine.length) cancelPlan(first.plan);
-                else if (got) answerInvite(got.id, false);
-                router.replace('/social');
+                if (mine.length) {
+                  cancelPlan(first.plan);
+                  router.replace('/social');
+                } else if (got) {
+                  answerInvite(got.id, false);
+                  router.replace(`/social/told?id=${got.from.id}&name=${encodeURIComponent(got.from.name)}&what=${encodeURIComponent(WHAT_LABEL[got.what])}`);
+                }
               }}
             />
           ) : null}

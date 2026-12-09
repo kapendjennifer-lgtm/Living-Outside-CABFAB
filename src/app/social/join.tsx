@@ -1,5 +1,5 @@
-// "You're joining Lena": she gets a heads-up on her phone that you're on your way,
-// then you tap in for a team session.
+// "You're joining Lena": they get a heads-up on their phone that you're on your way,
+// then "On my way" (I've arrived / Can't make it).
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -42,7 +42,7 @@ export default function Join() {
               await sendInvite([person], 'join', null, null);
               haptic.success();
               setSocial({ joining: person.name });
-              router.replace('/checkin?activity=team_session');
+              router.replace(`/social/on-my-way?id=${person.id}`);
             }}
           />
           <Button variant="outline" label="Cancel" onPress={() => router.replace('/social')} />
@@ -52,7 +52,7 @@ export default function Join() {
       <TopLink onPress={() => router.replace('/social')} />
       <Title>{`You're joining ${person.name}`}</Title>
       <EventCard color={avatarColor(person.name)} letter={person.name[0] ?? '?'} title={person.name} lines={[person.line, person.company ?? 'Outside now']} />
-      <Text style={s.body}>{`${person.name} gets a heads-up on their phone that you are on your way.`}</Text>
+      <Text style={s.body}>{`${person.name} gets a heads-up that you are on your way.`}</Text>
     </Screen>
   );
 }

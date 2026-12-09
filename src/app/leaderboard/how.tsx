@@ -15,7 +15,7 @@ export default function HowCounted() {
       <Kicker>fair for everyone</Kicker>
       <Title>How it is counted</Title>
       <ExplainCard icon="chart" delay={60} title="Stamps per person" body="We add up all stamps and divide by the colleagues who used the app. Small and big companies compete fairly." />
-      <ExplainCard icon="calendar" delay={120} title="A fresh start every Monday" body="The ranking resets weekly, so everyone can climb again." />
+      <ExplainCard icon="calendar" delay={120} title="A fresh start every month" body="The ranking resets on the 1st of every month, so everyone can climb again." />
       <ExplainCard icon="shield" delay={180} title="Only shown from 3 colleagues" body="A company appears once 3 of its colleagues have joined, so no single person can be recognised." />
       <FadeIn delay={240} style={s.example}>
         <Label>Example</Label>

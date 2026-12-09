@@ -1,11 +1,11 @@
 // Account: who you are, your totals, and settings (haptics, reminders, visibility).
+// Opens from the round profile button at the top right of Home (it is not a tab).
 // With Supabase on: your email, company and a sign out button.
 import { router } from 'expo-router';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { FadeIn, Pop } from '../components/anim';
 import { Icon, type IconName } from '../components/Icons';
-import { Avatar, InfoRow, Kicker, Label, Title } from '../components/kit';
-import { TabBar } from '../components/TabBar';
+import { Avatar, InfoRow, Kicker, Label, Title, TopLink } from '../components/kit';
 import { Button, Screen } from '../components/ui';
 import { haptic } from '../lib/feedback';
 import { rewardsEarned } from '../lib/rules';
@@ -52,7 +52,8 @@ export default function Account() {
   const set = (k: keyof Settings) => (on: boolean) => setSetting({ [k]: on });
 
   return (
-    <Screen footer={<TabBar active="account" />} style={{ gap: 14 }}>
+    <Screen style={{ gap: 14 }}>
+      <TopLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
       <Kicker>that's you!</Kicker>
       <Title>Account</Title>
 
@@ -84,7 +85,8 @@ export default function Account() {
       </FadeIn>
 
       <Label>More</Label>
-      <InfoRow icon="trophy" title="Leaderboard" sub="Your company this week" onPress={() => router.push('/leaderboard')} right={<Icon name="chevron" size={18} />} />
+      <InfoRow icon="trophy" title="Leaderboard" sub="Your company this month" onPress={() => router.push('/leaderboard')} right={<Icon name="chevron" size={18} />} />
+      <InfoRow icon="chart" disc={colors.pink} title="Overview" sub="Your time outside by day, week and month" onPress={() => router.push('/overview')} right={<Icon name="chevron" size={18} />} />
       <InfoRow icon="cup" disc={colors.sky} title="How points work" sub="Points, stamps and fair play" onPress={() => router.push('/points')} right={<Icon name="chevron" size={18} />} />
       <InfoRow icon="sun" disc={colors.straw} title="See the intro again" sub="The 11 onboarding screens" onPress={() => router.push('/onboarding')} right={<Icon name="chevron" size={18} />} />
 

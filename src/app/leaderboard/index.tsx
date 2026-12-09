@@ -1,6 +1,7 @@
-// Leaderboard (company level, stamps per person, weekly). Your company is highlighted.
+// Leaderboard (company level, stamps per person, monthly). Your company is highlighted.
 // If fewer than 3 colleagues use the app, an "Almost there" card shows instead of your row.
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FadeIn, Pop, Twinkle } from '../../components/anim';
 import { CompanyRow, Dots, LinkRow } from '../../components/CompanyRow';
@@ -9,20 +10,29 @@ import { Kicker, Label, Title } from '../../components/kit';
 import { NetworkSwitch } from '../../components/Segmented';
 import { TabBar } from '../../components/TabBar';
 import { Screen } from '../../components/ui';
-import { BUILDING, MIN_COLLEAGUES, useLeaderboard } from '../../lib/leaderboard';
+import { BUILDING, checkRankUp, MIN_COLLEAGUES, useLeaderboard } from '../../lib/leaderboard';
 import { colors, fonts, type } from '../../theme';
 
 export default function Leaderboard() {
   const { state } = useLocalSearchParams<{ state?: string }>();
-  const { companies, mine, total } = useLeaderboard();
+  const { companies, mine, total, loading } = useLeaderboard();
+  // Your company climbed since you last looked: celebrate once.
+  const rank = !loading && mine?.listed && mine.rank > 0 ? mine.rank : 0;
+  useEffect(() => {
+    if (!rank || state) return;
+    checkRankUp(rank).then((from) => {
+      if (from && mine) router.push(`/leaderboard/moved-up?from=${from}&to=${rank}&score=${mine.perPerson.toFixed(1)}&name=${encodeURIComponent(mine.name)}`);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rank]);
   // "Almost there" when your company has fewer than 3 colleagues in the app (or the demo asks for it).
   const almost = state === 'almost' || (!!mine && !mine.listed);
   const have = state === 'almost' ? 1 : Math.min(mine?.colleagues ?? 1, MIN_COLLEAGUES);
   const toGo = MIN_COLLEAGUES - have;
 
   return (
-    <Screen footer={<TabBar active="trophy" />} style={{ gap: 12 }}>
-      <Kicker>who is out this week</Kicker>
+    <Screen footer={<TabBar active="people" />} style={{ gap: 12 }}>
+      <Kicker>who is out this month</Kicker>
       <Title>Leaderboard</Title>
       <NetworkSwitch active="leaderboard" />
 
@@ -36,7 +46,7 @@ export default function Leaderboard() {
       ) : (
         <FadeIn style={s.hero}>
           <View style={{ flex: 1 }}>
-            <Label>Outside together this week</Label>
+            <Label>Outside together this month</Label>
             <Text style={s.heroTitle}>{total} stamps</Text>
             <Text style={s.small}>{`from ${companies.length} ${companies.length === 1 ? 'company' : 'companies'} at ${BUILDING}`}</Text>
           </View>

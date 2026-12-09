@@ -19,7 +19,7 @@ export default function InviteScreen() {
 
   if (!invite) {
     return (
-      <Screen style={{ gap: 14 }} footer={<TabBar active="trophy" />}>
+      <Screen style={{ gap: 14 }} footer={<TabBar active="messages" />}>
         <TopLink onPress={() => router.replace('/social')} />
         <Title>{loading ? 'One moment…' : 'No open invites'}</Title>
         {!loading ? <Text style={s.body}>When a colleague invites you, it pops up here. Or start something yourself.</Text> : null}
@@ -31,7 +31,7 @@ export default function InviteScreen() {
   const others = invite.going.filter((n) => n !== invite.from.name);
   const answered = invite.status === 'accepted' ? "You're in" : invite.status === 'declined' ? 'Not going' : invite.status === 'cancelled' ? 'Cancelled' : null;
   return (
-    <Screen scroll style={{ gap: 14 }} footer={<TabBar active="trophy" />}>
+    <Screen scroll style={{ gap: 14 }} footer={<TabBar active="messages" />}>
       <TopLink onPress={() => router.replace('/social')} />
       <Kicker>{invite.what === 'join' ? 'on the way!' : 'psst, an invite!'}</Kicker>
       <Title>{invite.what === 'join' ? `${invite.from.name} is coming to join you` : `${invite.from.name} invited you`}</Title>

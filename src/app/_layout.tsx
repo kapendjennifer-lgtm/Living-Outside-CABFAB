@@ -37,7 +37,7 @@ function Screens() {
   // Pushed screens slide in; tab screens swap instantly so the tab bar bubble can flow; celebrations rise from the bottom.
   return (
     <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', gestureEnabled: true }}>
-      {['home', 'calendar', 'social/index', 'account', 'leaderboard/index'].map((n) => (
+      {['home', 'social/index', 'invites', 'overview/index', 'leaderboard/index'].map((n) => (
         <Stack.Screen key={n} name={n} options={{ animation: 'none' }} />
       ))}
       {['started', 'stamp', 'fixed', 'meeting/started', 'reminder', 'voucher', 'leaderboard/moved-up'].map((n) => (
