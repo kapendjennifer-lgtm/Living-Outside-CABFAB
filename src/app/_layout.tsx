@@ -26,7 +26,7 @@ function Gate() {
       {['home', 'calendar', 'social/index', 'account', 'leaderboard/index'].map((n) => (
         <Stack.Screen key={n} name={n} options={{ animation: 'none' }} />
       ))}
-      {['started', 'stamp', 'meeting/started', 'reminder', 'voucher', 'leaderboard/moved-up'].map((n) => (
+      {['started', 'stamp', 'fixed', 'meeting/started', 'reminder', 'voucher', 'leaderboard/moved-up'].map((n) => (
         <Stack.Screen key={n} name={n} options={{ animation: 'fade_from_bottom' }} />
       ))}
     </Stack>

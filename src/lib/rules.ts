@@ -22,6 +22,18 @@ export const ACTIVITIES: Record<ActivityId, Activity> = {
 
 export const POINTS_PER_STAMP = 50;
 export const STAMPS_PER_VOUCHER = 8;
+// Rewards on one stamp card (v1.1, from the usability test): a free coffee halfway,
+// a day of unlimited coffee when the card is full.
+export const REWARDS = [
+  { at: 4, name: 'free coffee' },
+  { at: 8, name: 'day of unlimited coffee' },
+] as const;
+
+// The next reward on the card and how many stamps are still missing for it.
+export function nextReward(onCard: number) {
+  const r = REWARDS.find((x) => x.at > onCard) ?? REWARDS[REWARDS.length - 1];
+  return { name: r.name, left: Math.max(0, r.at - onCard) };
+}
 export const BLOCK_MIN = 30; // deep work earns per full 30 minutes
 export const WORK_DAILY_CAP = 40;
 export const MEETINGS_PER_DAY = 2;
