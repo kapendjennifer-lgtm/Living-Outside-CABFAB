@@ -10,7 +10,7 @@ import { setHaptics } from './feedback';
 import { friendly, loadAll, sessionFromRow, type RemoteData } from './remote';
 import { online, supabase, type SessionRow } from './supabase';
 import { SPOTS } from './spots';
-import { AUTO_END_CREDIT_MIN, scoreSession, stampsFromPoints, STAMPS_PER_VOUCHER, type ActivityId, type Earned, type Outcome } from './rules';
+import { AUTO_END_CREDIT_MIN, rewardKind, rewardsEarned, scoreSession, stampsFromPoints, type ActivityId, type RewardKind, type Earned, type Outcome } from './rules';
 
 export type Meeting = { host: boolean; people: string[]; endsAt: number };
 export type ActiveSession = { id?: string; activity: ActivityId; spot: string; startedAt: number; lastTapAt: number; meeting?: Meeting };
@@ -69,7 +69,9 @@ type Api = State & {
   refresh: () => Promise<void>;
   points: number; // all-time total
   stamps: number; // all-time stamps (50 points each)
-  vouchersReady: number; // full cards not yet used
+  vouchersReady: number; // rewards earned (4th and 8th stamp of each card) not yet used
+  nextVoucher: RewardKind; // what the next voucher to use is: a free coffee or an unlimited day
+  lastVoucher: RewardKind | null; // what the most recently used voucher was
   stampKinds: ActivityId[]; // which activity filled each stamp, oldest first
   streak: number; // days in a row with time outside
   setSetting: (patch: Partial<Settings>) => void;
@@ -295,7 +297,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     needsProfile: online && signedIn && (!acc?.name || !acc.company),
     points,
     stamps,
-    vouchersReady: Math.floor(stamps / STAMPS_PER_VOUCHER) - state.vouchersUsed.length,
+    vouchersReady: Math.max(0, rewardsEarned(stamps) - state.vouchersUsed.length),
+    nextVoucher: rewardKind(state.vouchersUsed.length),
+    lastVoucher: state.vouchersUsed.length ? rewardKind(state.vouchersUsed.length - 1) : null,
     stampKinds: stampKinds(state.earned),
     streak: streak(state.log),
     ready,

@@ -11,7 +11,7 @@ import { Icon } from './Icons';
 type Info = { title: string; big: string; art: Art; bg: string; fg: string; body: string; equals?: boolean };
 
 const INFO: Info[] = [
-  { title: 'How To Collect Stamps?', big: '50', art: 'cup', bg: colors.plum, fg: colors.white, body: 'Finish the card with 8 stamps and get your reward!', equals: true },
+  { title: 'How To Collect Stamps?', big: '50', art: 'cup', bg: colors.plum, fg: colors.white, body: 'A free coffee at 4 stamps, a day of unlimited coffee at 8!', equals: true },
   { title: 'Deep Work Outside', big: '10', art: 'laptop', bg: colors.marigold, fg: colors.yellow, body: 'Get 10 pts per 30 mins working outside. Cap 4 a day for this activity.' },
   { title: 'Mental Walk Outside', big: '10', art: 'walk', bg: colors.yellow, fg: colors.sky, body: 'Get 10 pts for a 15 min walk outside. Cap 1 a day for this activity.' },
   { title: 'Outdoor Meeting', big: '15', art: 'group', bg: colors.plum, fg: colors.orange, body: 'Get 15 pts when meeting outside (20 mins min).' },

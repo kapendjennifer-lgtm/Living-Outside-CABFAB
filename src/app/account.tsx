@@ -8,7 +8,7 @@ import { Avatar, InfoRow, Kicker, Label, Title } from '../components/kit';
 import { TabBar } from '../components/TabBar';
 import { Button, Screen } from '../components/ui';
 import { haptic } from '../lib/feedback';
-import { STAMPS_PER_VOUCHER } from '../lib/rules';
+import { rewardsEarned } from '../lib/rules';
 import { useStore, type Settings } from '../lib/store';
 import { short } from '../lib/time';
 import { colors, fonts, type } from '../theme';
@@ -48,7 +48,7 @@ const v = (on: boolean) => (on ? colors.yellow : colors.white);
 export default function Account() {
   const { name, stamps, log, streak, vouchersUsed, settings, setSetting, reset, loadDemo, online, account, signOut } = useStore();
   const minutes = log.reduce((n, l) => n + (l.endedAt - l.startedAt) / 60000, 0);
-  const coffees = Math.floor(stamps / STAMPS_PER_VOUCHER);
+  const coffees = rewardsEarned(stamps);
   const set = (k: keyof Settings) => (on: boolean) => setSetting({ [k]: on });
 
   return (
@@ -69,7 +69,7 @@ export default function Account() {
 
       <FadeIn delay={100} style={s.stats}>
         <Stat value={String(stamps)} label="stamps all time" color={colors.sky} />
-        <Stat value={`${coffees}`} label={`coffees earned${vouchersUsed.length ? `, ${vouchersUsed.length} used` : ''}`} color={colors.yellow} />
+        <Stat value={`${coffees}`} label={`rewards earned${vouchersUsed.length ? `, ${vouchersUsed.length} used` : ''}`} color={colors.yellow} />
         <Stat value={short(minutes)} label="time outside" color={colors.pink} />
         <Stat value={`${streak}`} label="day streak" color={colors.straw} />
       </FadeIn>

@@ -56,6 +56,7 @@ export default function Demo() {
       { label: 'Check-out tap', go: live('deep_work', 84, '/checkout') },
       { label: 'Summary', go: done('deep_work', 95) },
       { label: 'Auto check out', go: done('deep_work', 120, true, '/auto-ended') },
+      { label: 'All fixed (after auto check out)', go: done('deep_work', 120, true, '/fixed') },
     ]],
     ['05 Mental walk', [
       { label: 'Check-in tap', go: to('/checkin?activity=walk') },
